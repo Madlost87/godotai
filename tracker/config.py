@@ -44,7 +44,8 @@ DEFAULTS: dict[str, Any] = {
         # Mani e faccia (fase 6): costano ~10–20 ms a frame ciascuno, quindi girano solo
         # per i giochi che li chiedono in game.json (requires/optional: "hands", "face").
         # Il modello si scarica e si carica alla prima richiesta.
-        "hands": {"enabled": True, "on_demand": True, "num_hands": 2},
+        # standalone: le mani senza scheletro diventano punti che toccano (modalità tavolo)
+        "hands": {"enabled": True, "on_demand": True, "num_hands": 2, "standalone": False},
         "face": {"enabled": True, "on_demand": True, "num_faces": 2},
         # Marker colorati in mano (fase 5): si attivano con --markers. Colori tarabili con
         # `python -m tracker.tools.tune_colors` (vuoto = default di detectors/colors.py).
@@ -66,6 +67,7 @@ DEFAULTS: dict[str, Any] = {
         # con i marker ("markers"/"mixed"): distanza massima polso–marker (schermo 0..1)
         "marker_distance": 0.08,
         "marker_players": True,  # un marker senza scheletro vicino è un giocatore da solo
+        "units_per_player": 1,  # modalità tavolo: 2 (ogni mano è un giocatore)
     },
     # Dopo l'identità, per ogni sensore: niente punti che lampeggiano o saltano (§10.2).
     "stabilizer": {
@@ -139,3 +141,17 @@ def validate(cfg: dict[str, Any]) -> None:
         raise ValueError("identity.max_players deve stare tra 1 e 8")
     if not isinstance(cfg["outputs"], list):
         raise ValueError("outputs deve essere una lista")
+
+
+def apply_table_mode(cfg: dict[str, Any]) -> None:
+    """Modalità tavolo (--table): proiettore e camera dall'alto su un tavolo o sul pavimento.
+    Lo scheletro dall'alto non si vede: niente pose; le mani sempre cercate, ognuna è un
+    giocatore con un punto che tocca (centro del palmo); 1 persona chiesta dal gioco = 2 mani.
+    Senza calibrazione l'immagine si usa a specchio (con il proiettore: --calibrate)."""
+    dets = cfg["detectors"]
+    dets.setdefault("pose", {})["enabled"] = False
+    hands = dets.setdefault("hands", {})
+    hands.update(enabled=True, on_demand=False, standalone=True, num_hands=max(int(hands.get("num_hands", 2)), 4))
+    cfg["identity"].update(assign="arrival", units_per_player=2,
+                           max_players=max(int(cfg["identity"].get("max_players", 2)) * 2, 2))
+    cfg["projection"]["uncalibrated"] = "mirror"

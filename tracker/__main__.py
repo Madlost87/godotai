@@ -24,6 +24,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--markers", nargs="?", const="mixed", choices=["mixed", "markers"],
                     help="marker colorati in mano: 'mixed' (default: chi ha un marker prende il colore, "
                          "gli altri p1..pN) o 'markers' (solo chi ha un marker gioca)")
+    ap.add_argument("--table", action="store_true",
+                    help="modalità tavolo: camera dall'alto sulle mani (proiettore su tavolo o pavimento); "
+                         "ogni mano è un punto che tocca, niente scheletro")
     ap.add_argument("--assign", choices=["zones", "arrival"], help="regola di assegnazione degli id")
     ap.add_argument("--synthetic", type=int, nargs="?", const=2, metavar="N",
                     help="niente camera: N persone finte (default 2), per provare Godot")
@@ -91,6 +94,10 @@ def main(argv: list[str] | None = None) -> int:
         cfg["detectors"].setdefault("pose", {})["num_poses"] = args.players
     if args.assign is not None:
         cfg["identity"]["assign"] = args.assign
+    if args.table:
+        from .config import apply_table_mode
+
+        apply_table_mode(cfg)
     if args.markers is not None:
         cfg["detectors"].setdefault("colors", {})["enabled"] = True
         cfg["identity"]["mode"] = args.markers

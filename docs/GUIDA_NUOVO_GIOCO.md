@@ -42,6 +42,10 @@ Il gioco compare da solo nel menu (`launcher/`): non c'è nessun elenco da aggio
   `face`, `markers` (marker colorati), `effectors` (punti che toccano: mani o contatti).
 - **Preferisci `effectors` a giunture specifiche** quando basta "toccare": così il
   gioco funziona anche con un LiDAR o un altro sensore senza scheletro.
+- **Tavolo o pavimento** (`--table`, camera dall'alto): ogni mano è un punto che tocca e
+  non c'è lo scheletro. Un gioco che usa gli effettori funziona da solo; i gesti col corpo
+  (braccia alzate) lì non ci sono, quindi dai sempre anche un comando "a mano ferma"
+  (`DwellTarget`) o un'azione dell'Input Map.
 - **Mani e faccia** (`hands`, `face`): il tracker le calcola **solo mentre gira un gioco
   che le chiede** in `requires` o `optional` (costano CPU). Mettile in `optional` se il
   gioco funziona anche senza, in `requires` se no. Poi usa i gesti di `GestureController`

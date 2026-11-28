@@ -189,6 +189,8 @@ class IdentityResolver:
         )
         self.binder = MarkerBinder(float(cfg.get("marker_distance", 0.08)))
         self.marker_players = bool(cfg.get("marker_players", True))
+        # Quanti "giocatori" del tracker fanno una persona chiesta dal gioco (tavolo: 2 mani).
+        self.units_per_player = max(int(cfg.get("units_per_player", 1)), 1)
         self.projection = projection
 
     @property

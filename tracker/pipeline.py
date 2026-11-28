@@ -89,7 +89,8 @@ class Pipeline:
         if clean == self.session:
             return changed
         self.session = clean
-        self.identity.set_max_players(n)
+        # Modalità tavolo: ogni mano è un "giocatore", quindi 1 persona = 2 mani.
+        self.identity.set_max_players(n * self.identity.units_per_player)
         for det in self.detectors:
             det.apply_session(clean)
         log.info("sessione richiesta dal gioco: %d giocatore/i", n)

@@ -20,9 +20,10 @@ from ..models import ensure_model
 from ..structs import Frame, FrameResult, Hand, Person, Point
 from .base import DETECTORS, Detector
 
-# Indice MediaPipe → nome nel protocollo (hands.<lato>.<nome>)
+# Indice MediaPipe → nome nel protocollo (hands.<lato>.<nome>); in più "palm", centro del palmo
 HAND_POINTS: dict[int, str] = {0: "wrist", 4: "thumb_tip", 8: "index_tip", 12: "middle_tip", 16: "ring_tip", 20: "pinky_tip"}
 WRIST, THUMB_TIP, INDEX_TIP, MIDDLE_MCP = 0, 4, 8, 9
+PALM = (0, 5, 9, 13, 17)  # polso e nocche: la loro media è il centro del palmo
 FINGER_TIPS = (8, 12, 16, 20)
 # punta–polso / palmo: ~1,0 col pugno chiuso, ~1,9 con la mano aperta
 OPEN_CLOSED, OPEN_OPEN = 1.1, 1.8
@@ -51,13 +52,17 @@ def hand_values(pts: Sequence[tuple[float, float]], aspect: float = 4 / 3) -> di
 
 
 def make_hand(pts: Sequence[tuple[float, float]], score: float, aspect: float = 4 / 3) -> Hand:
-    return Hand({name: Point(pts[i][0], pts[i][1], score) for i, name in HAND_POINTS.items()},
-                hand_values(pts, aspect))
+    points = {name: Point(pts[i][0], pts[i][1], score) for i, name in HAND_POINTS.items()}
+    points["palm"] = Point(sum(pts[i][0] for i in PALM) / len(PALM), sum(pts[i][1] for i in PALM) / len(PALM), score)
+    return Hand(points, hand_values(pts, aspect))
 
 
 def attach_hands(persons: list[Person], hands: list[tuple[Hand, str]], aspect: float = 4 / 3,
-                 max_wrist: float = 0.15, max_body: float = 0.6) -> None:
-    """Dà ogni mano (con la sua handedness "l"/"r" della persona) alla persona giusta."""
+                 max_wrist: float = 0.15, max_body: float = 0.6, standalone: bool = False) -> None:
+    """Dà ogni mano (con la sua handedness "l"/"r" della persona) alla persona giusta.
+    Con standalone (modalità tavolo: camera dall'alto, niente scheletro) ogni mano rimasta
+    senza persona diventa una "persona" a sé, con l'effettore "hand" al centro del palmo:
+    l'identità la segue tra i frame e i giochi la usano come un punto che tocca."""
     def dist(a: Point, b: Point) -> float:
         return math.hypot((a.x - b.x) * aspect, a.y - b.y)
 
@@ -80,11 +85,12 @@ def attach_hands(persons: list[Person], hands: list[tuple[Hand, str]], aspect: f
         used_h.add(hi)
         used_slot.add((pi, side))
         persons[pi].hands[side] = hands[hi][0]
+    bodies = list(persons)  # solo le persone vere, non le mani "a sé" aggiunte qui sotto
     for hi, (hand, side) in enumerate(hands):  # senza polso vicino: persona più vicina
         if hi in used_h:
             continue
         best = None
-        for pi, person in enumerate(persons):
+        for pi, person in enumerate(bodies):
             ref = person.reference()
             if ref is not None and (pi, side) not in used_slot:
                 dd = dist(hand.points["wrist"], ref)
@@ -93,6 +99,11 @@ def attach_hands(persons: list[Person], hands: list[tuple[Hand, str]], aspect: f
         if best is not None:
             used_slot.add((best[1], side))
             persons[best[1]].hands[side] = hand
+        elif standalone:
+            alone = Person()
+            alone.hands[side] = hand
+            alone.effectors["hand"] = hand.points["palm"]
+            persons.append(alone)
 
 
 @DETECTORS.register("hands")
@@ -103,6 +114,7 @@ class HandsDetector(Detector):
     def __init__(self, params: dict[str, Any]) -> None:
         super().__init__(params)
         self.num_hands = int(params.get("num_hands", 2))
+        self.standalone = bool(params.get("standalone", False))
         self._landmarker: Any = None
         self._last_ts = -1
 
@@ -146,7 +158,7 @@ class HandsDetector(Detector):
             # camera qui non lo è, quindi "Left" è la mano destra della persona.
             side = "r" if cat is not None and cat.category_name == "Left" else "l"
             hands.append((make_hand(pts, float(cat.score) if cat is not None else 1.0, w / h), side))
-        attach_hands(result.persons, hands, w / h)
+        attach_hands(result.persons, hands, w / h, standalone=self.standalone)
 
     def close(self) -> None:
         if self._landmarker is not None:

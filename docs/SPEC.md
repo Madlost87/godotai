@@ -402,6 +402,20 @@ non si misura (orologi diversi tra tracker e Godot): resta la stima di §10.1.
 `BodyDebugDraw` si può anche aggiungere da solo a una scena (`body_demo.tscn`,
 `calibration.tscn`).
 
+### 6.1.1 Modalità tavolo (`--table`)
+Disposizione: proiettore a 45° su un tavolo o sul pavimento, camera **dall'alto** che
+guarda braccia e mani. Dall'alto MediaPipe non vede lo scheletro, ma le mani sì:
+`./tracker.sh --table` (anche `./play_body.sh --table`, `config.apply_table_mode`) spegne
+la pose, tiene sempre acceso il rilevatore `hands` (non a richiesta) con `standalone`:
+ogni mano senza corpo diventa un giocatore con l'effettore `hand` al **centro del palmo**
+(media di polso e nocche, il punto più stabile visto dall'alto). L'identità segue le mani
+tra i frame come le persone (`assign: arrival`); `identity.units_per_player = 2`, quindi
+un gioco che chiede 2 giocatori ottiene 4 mani. Senza calibrazione l'immagine si usa a
+specchio; con il proiettore si calibra (§7, marker proiettati sul tavolo). I giochi che
+usano gli effettori (tutti quelli attuali, compreso "Torna dalla mamma") funzionano senza
+modifiche; i gesti con lo scheletro (braccia alzate) no, quindi ogni gioco deve avere
+anche un comando "a mano ferma" o un'azione da tastiera.
+
 ### 6.2.1 Pannello delle azioni (F2)
 Autoload `ActionPanel` (`core/app/action_panel.gd`): pannello sopra qualsiasi scena, separato
 dal debug (che mostra soltanto). Azione `toggle_action_panel` (**F2**); mentre è aperto il
