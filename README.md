@@ -15,7 +15,7 @@ sensore ──► tracker/ (Python, plugin) ──UDP, protocollo v1──► co
 
 ```sh
 ./play_body.sh --debug     # tracker dalla webcam + menu dei giochi a schermo intero (+ finestra della camera)
-./play_body.sh --screen 1  # sul secondo monitor (es. il proiettore); F11 = finestra/schermo intero, F3 = debug
+./play_body.sh --screen 1  # sul secondo monitor (es. il proiettore); F11 = finestra/schermo intero, F2 = azioni (es. camera USB), F3 = debug
 ./play_body.sh --markers   # + marker colorati in mano (taratura: python -m tracker.tools.tune_colors)
 ./play.sh                  # solo Godot: senza tracker, il mouse simula una persona
 ./check.sh                 # tutti i test (Godot headless + pytest del tracker)

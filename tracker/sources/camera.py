@@ -33,6 +33,33 @@ def list_cameras(max_index: int = 10) -> list[dict[str, Any]]:
     return found
 
 
+SYS_V4L = Path("/sys/class/video4linux")
+
+
+def camera_name(raw: str) -> str:
+    """"HP FHD Camera: HP FHD Camera" → "HP FHD Camera" (V4L2 ripete spesso il nome)."""
+    a, sep, b = raw.partition(": ")
+    return a if sep and a.strip() == b.strip() else raw.strip()
+
+
+def list_cameras_fast(sys_dir: Path = SYS_V4L) -> list[dict[str, Any]]:
+    """Camere collegate, senza aprirle (si può chiamare mentre una è in uso): i nodi
+    /dev/videoN con "index" 0 in sysfs; gli altri (es. 1) sono nodi di soli metadati
+    della stessa camera. Ogni voce: {"index": N, "name": "..."}."""
+    out = []
+    if not sys_dir.is_dir():
+        return out
+    for d in sorted(sys_dir.glob("video*"), key=lambda p: int(p.name[5:]) if p.name[5:].isdigit() else 999):
+        if not d.name[5:].isdigit():
+            continue
+        idx_file = d / "index"
+        if idx_file.exists() and idx_file.read_text().strip() not in ("", "0"):
+            continue
+        name_file = d / "name"
+        out.append({"index": int(d.name[5:]), "name": camera_name(name_file.read_text()) if name_file.exists() else "?"})
+    return out
+
+
 def apply_v4l2_controls(device: str, controls: dict[str, Any]) -> None:
     """Imposta controlli della camera (esposizione, bilanciamento del bianco...) con v4l2-ctl."""
     if not controls:
@@ -59,6 +86,8 @@ class CameraSource(FrameSource):
             log.info("camera: /dev/video%d (%s)", index, cams[0]["name"])
         else:
             index = int(device)
+        self.device_index = index
+        self.device_name = next((c["name"] for c in list_cameras_fast() if c["index"] == index), f"/dev/video{index}")
         self._cap = cv2.VideoCapture(index, cv2.CAP_V4L2)
         if not self._cap.isOpened():
             raise RuntimeError(f"impossibile aprire /dev/video{index}")

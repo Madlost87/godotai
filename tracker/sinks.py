@@ -21,6 +21,10 @@ class Sink(ABC):
     @abstractmethod
     def send(self, packet: dict[str, Any]) -> None: ...
 
+    def send_status(self, status: dict[str, Any]) -> None:
+        """Stato del tracker (camere, camera in uso...), circa una volta al secondo.
+        Di default ignorato: lo mandano a Godot solo le uscite che parlano con lui."""
+
     def close(self) -> None:
         pass
 
@@ -45,6 +49,9 @@ class UdpSink(Sink):
             self._sock.sendto(data, self.addr)
         except OSError as e:  # Godot non in ascolto ecc.: non deve fermare il tracker
             log.debug("invio UDP fallito: %s", e)
+
+    def send_status(self, status: dict[str, Any]) -> None:
+        self.send(status)
 
     def close(self) -> None:
         self._sock.close()

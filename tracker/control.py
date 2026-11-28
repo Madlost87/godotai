@@ -1,9 +1,11 @@
 """Canale di controllo Godot → tracker (UDP JSON, di default 127.0.0.1:4243).
 
-Ogni messaggio è un oggetto JSON con un campo "type". Oggi:
+Ogni messaggio è un oggetto JSON con un campo "type":
+- "session": il gioco aperto (giocatori, capacità chieste: accendono i rilevatori a richiesta);
+- "set_camera": {"device": N} usa /dev/videoN (pannello delle azioni di Godot);
 - "calibration_layout": posizione dei marker ArUco proiettati (vedi calibration.py).
-In futuro lo stesso canale potrà servire, per esempio, perché un gioco dica al tracker
-quali rilevatori attivare."""
+Nell'altro verso il tracker manda a Godot, sulla porta dei pacchetti, un messaggio
+"status" circa una volta al secondo (protocol.build_status): camere collegate, camera in uso."""
 from __future__ import annotations
 
 import json

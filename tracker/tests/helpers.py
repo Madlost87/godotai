@@ -24,3 +24,15 @@ def result_with(t: float, *xs: float) -> FrameResult:
     r = FrameResult(frame(t))
     r.persons = [person_at(x) for x in xs]
     return r
+
+
+def recv_packets(sock, n: int) -> list[dict]:
+    """I prossimi n pacchetti dei giocatori da un socket UDP, saltando i messaggi di stato."""
+    import json
+
+    out: list[dict] = []
+    while len(out) < n:
+        msg = json.loads(sock.recv(65536))
+        if msg.get("type") != "status":
+            out.append(msg)
+    return out

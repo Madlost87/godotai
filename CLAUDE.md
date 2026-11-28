@@ -8,7 +8,7 @@ cambiano le decisioni). Guide: `docs/GUIDA_NUOVO_GIOCO.md`, `docs/GUIDA_NUOVO_SE
 
 ## Comandi
 - `./check.sh` — verifica completa: import Godot, avvio del menu, test Godot (`tests/`, `games/*/tests/`, `tools/*/tests/`, `examples/*/tests/`, 120 s max ciascuno), pytest del tracker. Eseguilo dopo ogni modifica; deve essere verde prima di dire che hai finito.
-- `./play_body.sh [res://scena] [--windowed] [--screen N] [opzioni tracker]` — tracker dalla webcam + menu dei giochi (o la scena indicata), a schermo intero. `--debug` mostra la camera. Lancialo in background quando l'utente vuole giocare. F11 in gioco: finestra/schermo intero; F3: pannello di debug (sensore, fps, arrivi, mani viste).
+- `./play_body.sh [res://scena] [--windowed] [--screen N] [opzioni tracker]` — tracker dalla webcam + menu dei giochi (o la scena indicata), a schermo intero. `--debug` mostra la camera. Lancialo in background quando l'utente vuole giocare. F11 in gioco: finestra/schermo intero; F2: pannello delle azioni (camera del portatile o USB, schermo, monitor, menu); F3: pannello di debug (sensore, fps, arrivi, mani viste).
 - `./play.sh [res://scena]` — solo Godot (senza tracker il mouse simula una persona).
 - `./new_game.sh <id> "Titolo"` — crea `games/<id>/` dal modello `games/_template/`.
 - Registrare e misurare il movimento: `./tracker.sh --record recordings/session_x.jsonl` (anche via `./play_body.sh`), poi `tracker/.venv/bin/python -m tracker.tools.analyze_recording recordings/session_x.jsonl [--stabilize]`. Stato e misure del cursore: docs/SPEC.md §10.2.
@@ -16,7 +16,7 @@ cambiano le decisioni). Guide: `docs/GUIDA_NUOVO_GIOCO.md`, `docs/GUIDA_NUOVO_SE
 - Calibrazione: `./play.sh res://tools/calibration/calibration.tscn` (sul proiettore; `-- --windowed` in finestra) + `./tracker.sh --calibrate --debug`.
 
 ## Struttura
-- `core/` — framework riusabile, non legato a giochi o sensori: `body_input/` (autoload `BodyInput`), `body/` (`BodyMetrics`, `BodyColliders`, `BodyDebugDraw`), `controllers/` (`GestureController`, `DwellTarget`), `game/` (`BodyGame`, `GameManifest`, `GameRegistry`), `app/` (autoload `Display` e `DebugOverlay`). Test in `tests/`.
+- `core/` — framework riusabile, non legato a giochi o sensori: `body_input/` (autoload `BodyInput`), `body/` (`BodyMetrics`, `BodyColliders`, `BodyDebugDraw`), `controllers/` (`GestureController`, `DwellTarget`), `game/` (`BodyGame`, `GameManifest`, `GameRegistry`), `app/` (autoload `Display`, `DebugOverlay`, `ActionPanel`; `AppSettings`). Test in `tests/`.
 - `games/<id>/` — un gioco per cartella: `game.json`, scena, script (`extends BodyGame`), `tests/`. `games/_template/` è il modello (non è un gioco, ma è testato).
 - `launcher/` — menu, scena principale; trova i giochi da solo.
 - `tools/` — calibrazione, demo del corpo. `examples/` — demo iniziale (contatore).

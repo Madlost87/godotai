@@ -1,6 +1,8 @@
 """Pipeline completa con sorgente e rilevatore finti (niente camera né MediaPipe),
 fino ai pacchetti UDP ricevuti su un socket locale."""
 import json
+
+from .helpers import recv_packets
 import socket
 
 from tracker.detectors.base import Detector
@@ -56,7 +58,7 @@ def test_pipeline_end_to_end_udp():
     assert n == 20 and source.closed
     assert 29.0 < pipe.fps < 31.0
 
-    packets = [json.loads(rx.recv(65536)) for _ in range(20)]
+    packets = recv_packets(rx, 20)
     rx.close()
     assert packets == collected
     last = packets[-1]

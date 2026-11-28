@@ -109,3 +109,47 @@ def validate_packet(packet: Any) -> list[str]:
             if g is not None and not (isinstance(g, dict) and is_num(g.get("x")) and is_num(g.get("y"))):
                 errs.append(f"{w}.{group}: servono x e y numerici")
     return errs
+
+
+# --- Stato del tracker (tracker → Godot, ~1 volta al secondo, stessa porta dei pacchetti) ---
+# {"v": 1, "type": "status", "source": "camera", "device": 0,
+#  "devices": [{"index": 0, "name": "HP FHD Camera"}, {"index": 2, "name": "USB Camera"}],
+#  "size": [1280, 720], "caps": [...], "running": ["pose"], "error": ""}
+# Non contiene giocatori: Godot lo usa per il pannello delle azioni (scelta della camera).
+STATUS_TYPE = "status"
+
+
+def build_status(source: str, device: int | None, devices: list[dict[str, Any]], size: tuple[int, int] | None,
+                 capabilities: list[str] | tuple[str, ...], running: list[str], error: str = "") -> dict[str, Any]:
+    return {
+        "v": PROTOCOL_VERSION,
+        "type": STATUS_TYPE,
+        "source": source,
+        "device": device,
+        "devices": devices,
+        "size": list(size) if size else None,
+        "caps": list(capabilities),
+        "running": running,
+        "error": error,
+    }
+
+
+def validate_status(msg: Any) -> list[str]:
+    """Controlla un messaggio di stato; elenco dei problemi (vuoto = valido)."""
+    if not isinstance(msg, dict):
+        return ["lo stato non è un oggetto JSON"]
+    errs = []
+    if msg.get("v") != PROTOCOL_VERSION or msg.get("type") != STATUS_TYPE:
+        errs.append(f"servono v={PROTOCOL_VERSION} e type='{STATUS_TYPE}'")
+    if not isinstance(msg.get("source"), str):
+        errs.append("source deve essere una stringa")
+    dev = msg.get("device")
+    if dev is not None and (not isinstance(dev, int) or isinstance(dev, bool)):
+        errs.append("device deve essere un intero o null")
+    devices = msg.get("devices")
+    if not isinstance(devices, list) or not all(
+            isinstance(d, dict) and isinstance(d.get("index"), int) and isinstance(d.get("name"), str) for d in devices):
+        errs.append("devices deve essere una lista di {index: int, name: str}")
+    if not isinstance(msg.get("error", ""), str):
+        errs.append("error deve essere una stringa")
+    return errs

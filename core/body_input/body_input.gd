@@ -12,6 +12,8 @@ signal source_changed(source_name: String)
 signal replay_finished
 ## Le capacità del sensore sono cambiate (es. collegato un tracker diverso).
 signal capabilities_changed(capabilities: PackedStringArray)
+## Il tracker ha mandato il suo stato (camere collegate, camera in uso...), ~1 volta al secondo.
+signal tracker_status_changed(status: Dictionary)
 
 enum Source { UDP, SIMULATOR, REPLAY }
 
@@ -50,6 +52,10 @@ var source: Source = Source.UDP
 var capabilities: PackedStringArray = []
 var tracker_fps: float = 0.0
 var last_packet_time: float = -1.0
+## Ultimo stato del tracker (messaggio "status", docs/SPEC.md §5.1): "source", "device",
+## "devices" [{index, name}], "size", "caps", "running", "error". Vuoto finché non arriva.
+var tracker_status: Dictionary = {}
+var tracker_status_time: float = -1.0
 
 var _players: Dictionary = {}  # StringName -> PlayerState
 var _udp: UdpSource = UdpSource.new()
@@ -68,6 +74,8 @@ const SESSION_RESEND := 1.0
 
 
 func _ready() -> void:
+	# Continua a ricevere anche col gioco in pausa (es. pannello delle azioni aperto).
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_last_udp_time = now()
 	listen(DEFAULT_PORT)
 
@@ -146,6 +154,11 @@ func ingest_packet(data: Variant, t: float = -1.0) -> bool:
 	var v: Variant = d.get("v")
 	if not (v is float or v is int) or int(v) != PROTOCOL_VERSION:
 		return false
+	if d.get("type") == "status":  # stato del tracker, non un pacchetto di giocatori
+		tracker_status = d
+		tracker_status_time = t
+		tracker_status_changed.emit(d)
+		return true
 	var players: Variant = d.get("players")
 	if not (players is Array):
 		return false
@@ -227,6 +240,11 @@ func send_control(message: Dictionary) -> void:
 
 ## Il gioco dice al tracker di cosa ha bisogno, es. set_session({"max_players": 1}).
 ## Viene mandata subito e poi ripetuta ogni SESSION_RESEND secondi finché resta impostata.
+## Chiede al tracker di usare la camera /dev/video<index> (pannello delle azioni).
+func set_camera(index: int) -> void:
+	send_control({"type": "set_camera", "device": index})
+
+
 func set_session(session: Dictionary) -> void:
 	_session = session.duplicate()
 	_session["type"] = "session"

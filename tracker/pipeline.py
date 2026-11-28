@@ -11,7 +11,7 @@ from .control import ControlChannel
 from .detectors import DETECTORS, Detector
 from .identity import IdentityResolver
 from .projection import Projection, load_projection
-from .protocol import build_packet
+from .protocol import build_packet, build_status
 from .sinks import SINKS, Sink
 from .stabilizer import Stabilizer
 from .structs import FrameResult
@@ -32,6 +32,8 @@ class Pipeline:
         sinks: list[Sink],
         control: ControlChannel | None = None,
         stabilizer: Stabilizer | None = None,
+        source_factory: Callable[[dict[str, Any]], FrameSource] | None = None,
+        source_params: dict[str, Any] | None = None,
     ) -> None:
         self.source = source
         self.detectors = detectors
@@ -40,6 +42,13 @@ class Pipeline:
         self.sinks = sinks
         self.control = control
         self.stabilizer = stabilizer
+        # Per cambiare camera al volo (messaggio "set_camera" dal pannello delle azioni).
+        self.source_factory = source_factory
+        self.source_params = dict(source_params or {})
+        self.error = ""
+        self._frame_size: tuple[int, int] | None = None
+        self.status_interval = 1.0
+        self._last_status = -1e9
         self.session: dict[str, Any] = {}
         # Capacità chieste dal gioco aperto (requires + optional): accendono i rilevatori
         # a richiesta. Le capacità annunciate restano tutte, così il menu non le segnala mancanti.
@@ -86,16 +95,79 @@ class Pipeline:
         log.info("sessione richiesta dal gioco: %d giocatore/i", n)
         return True
 
+    def handle_control(self, msg: dict[str, Any]) -> None:
+        if msg.get("type") == "session":
+            self.apply_session(msg)
+        elif msg.get("type") == "set_camera":
+            dev = msg.get("device")
+            if isinstance(dev, float) and dev.is_integer():
+                dev = int(dev)
+            if isinstance(dev, int) and not isinstance(dev, bool):
+                self.switch_camera(dev)
+            else:
+                log.warning("set_camera ignorato: device non valido (%r)", dev)
+
+    def switch_camera(self, index: int) -> bool:
+        """Passa alla camera /dev/video<index> senza fermare il tracker. Se non si apre,
+        riapre quella di prima e lo dice nello stato (campo "error")."""
+        if self.source_factory is None or self.source_params.get("type", "camera") != "camera":
+            self.error = "la sorgente attuale non è una camera"
+            log.warning("set_camera ignorato: %s", self.error)
+            return False
+        if getattr(self.source, "device_index", None) == index:
+            return True
+        old_params = dict(self.source_params)
+        self.source.close()  # la stessa camera non si può aprire due volte
+        try:
+            self.source = self.source_factory({**old_params, "device": index})
+            self.source_params = {**old_params, "device": index}
+            self.error = ""
+            log.info("camera cambiata: /dev/video%d (%s)", index, getattr(self.source, "device_name", "?"))
+            ok = True
+        except Exception as e:  # noqa: BLE001 - qualsiasi errore di apertura: si torna indietro
+            self.error = f"camera /dev/video{index} non disponibile: {e}"
+            log.warning("%s; torno alla precedente", self.error)
+            self.source = self.source_factory(old_params)
+            ok = False
+        self._last_status = -1e9  # stato subito aggiornato
+        return ok
+
+    def status(self) -> dict[str, Any]:
+        from .sources.camera import list_cameras_fast
+
+        is_camera = self.source_params.get("type", "camera") == "camera"
+        return build_status(
+            str(self.source_params.get("type", "camera")),
+            getattr(self.source, "device_index", None),
+            list_cameras_fast() if is_camera else [],
+            self._frame_size,
+            self.capabilities,
+            [type(d).__name__ for d in self.detectors if self._running.get(id(d), True)],
+            self.error,
+        )
+
+    def _maybe_send_status(self) -> None:
+        now = time.monotonic()
+        if now - self._last_status < self.status_interval:
+            return
+        self._last_status = now
+        st = self.status()
+        for sink in self.sinks:
+            send = getattr(sink, "send_status", None)
+            if send is not None:
+                send(st)
+
     def step(self) -> tuple[FrameResult, dict[str, Any]] | None:
         if self.control is not None:
             for msg in self.control.poll():
-                if msg["type"] == "session":
-                    self.apply_session(msg)
+                self.handle_control(msg)
+        self._maybe_send_status()
         frame = self.source.read()
         if frame is None:
             return None
         result = FrameResult(frame)
         if frame.kind == "image":
+            self._frame_size = frame.size
             self.projection.set_camera_size(*frame.size)
             if self.stabilizer is not None:
                 self.stabilizer.set_camera_size(*frame.size)
@@ -179,11 +251,15 @@ def build_pipeline(cfg: dict[str, Any]) -> Pipeline:
     identity = IdentityResolver(cfg["identity"], projection)
     sinks = [SINKS.get(o.get("type", "udp"))(o) for o in cfg["outputs"]]
     src_cfg = cfg["source"]
-    source = SOURCES.get(src_cfg.get("type", "camera"))(src_cfg)
+
+    def make_source(params: dict[str, Any]) -> FrameSource:
+        return SOURCES.get(params.get("type", "camera"))(params)
+
+    source = make_source(src_cfg)
     control: ControlChannel | None = None
     try:
         control = ControlChannel(cfg["control"]["host"], int(cfg["control"]["port"]))
     except RuntimeError as e:
         log.warning("canale di controllo non disponibile: %s", e)
     stabilizer = Stabilizer(cfg.get("stabilizer", {}))
-    return Pipeline(source, detectors, projection, identity, sinks, control, stabilizer)
+    return Pipeline(source, detectors, projection, identity, sinks, control, stabilizer, make_source, src_cfg)

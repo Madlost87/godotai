@@ -79,6 +79,7 @@ Pezzi pronti in `core/`:
 | un "clic" tenendo ferma la mano | `DwellTarget` |
 | misure del corpo | `BodyMetrics`: `arm_raised`, `torso_lean`, `arms_spread`, `arm_angle`, `effectors`, `hand_open`, `hand_pinch`, `face_value` (NAN se il dato manca); `BodyMetrics.Baseline` per accovacciarsi/saltare |
 | vedere cosa vede il sensore | `BodyDebugDraw` (anche in trasparenza, con `modulate`) |
+| una regolazione del gioco nel pannello delle azioni (F2), es. difficoltà | `ActionPanel.add_item(&"difficolta", "Difficoltà", valore, cambia, Callable(), self)` in `_game_ready()`: sparisce da sola quando il gioco si chiude |
 | i dati grezzi | `BodyInput.get_players()`, `PlayerState.point("wrist_r")`, segnali `player_entered` / `player_lost` |
 
 Regole:

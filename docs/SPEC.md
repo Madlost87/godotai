@@ -253,11 +253,18 @@ un oggetto per datagramma con un campo `"type"`. Messaggi:
 
 | `type` | Campi | Uso |
 |--------|-------|-----|
+| `set_camera` | `device`: N | il pannello delle azioni chiede di usare `/dev/videoN` (camera USB o del portatile) |
 | `calibration_layout` | `dictionary`, `screen: [w, h]`, `markers: {"0": [[x,y]×4], ...}` (angoli TL, TR, BR, BL normalizzati) | la scena di calibrazione dice dove sono i marker, ogni 0,5 s |
-| `session` | `max_players` (1–8); `requires` (capacità), `game` (id); `screen: [w, h]` (aggiunto da BodyInput: proporzioni per la mappatura) | il gioco dice di quanti giocatori ha bisogno; ripetuto ogni 1 s finché il gioco è aperto. Il tracker cambia `identity.max_players` e il numero di persone cercate da MediaPipe (`num_poses`), a caldo |
+| `session` | `max_players` (1–8); `requires` e `optional` (capacità: accendono i rilevatori a richiesta, es. mani e faccia), `game` (id); `screen: [w, h]` (aggiunto da BodyInput: proporzioni per la mappatura) | il gioco dice di quanti giocatori ha bisogno; ripetuto ogni 1 s finché il gioco è aperto. Il tracker cambia `identity.max_players` e il numero di persone cercate da MediaPipe (`num_poses`), a caldo |
 
-In futuro `session` potrà dire anche quali rilevatori servono (mani, faccia, colori).
 Lato tracker ogni rilevatore riceve la sessione in `Detector.apply_session()`.
+
+**Stato del tracker (tracker → Godot)**, sulla porta dei pacchetti, ~1 volta al secondo e
+subito dopo un cambio di camera (`protocol.build_status` / `validate_status`):
+`{"v": 1, "type": "status", "source": "camera", "device": 0, "devices": [{"index": 0,
+"name": "HP FHD Camera"}], "size": [1280, 720], "caps": [...], "running": [...], "error": ""}`.
+Non ha giocatori: chi legge i pacchetti deve ignorare `type: "status"`. In Godot finisce
+in `BodyInput.tracker_status` (segnale `tracker_status_changed`).
 
 ### Punti della pose
 Tutti facoltativi (assente = non visto o fuori inquadratura):
@@ -394,6 +401,26 @@ Le statistiche si raccolgono anche a pannello chiuso. Il ritardo assoluto camera
 non si misura (orologi diversi tra tracker e Godot): resta la stima di §10.1.
 `BodyDebugDraw` si può anche aggiungere da solo a una scena (`body_demo.tscn`,
 `calibration.tscn`).
+
+### 6.2.1 Pannello delle azioni (F2)
+Autoload `ActionPanel` (`core/app/action_panel.gd`): pannello sopra qualsiasi scena, separato
+dal debug (che mostra soltanto). Azione `toggle_action_panel` (**F2**); mentre è aperto il
+gioco è in pausa (`BodyInput` continua a ricevere). Si usa con `ui_up/down` (scegli),
+`ui_left/right` (cambia), `ui_accept` (conferma), `ui_cancel`/`game_exit` (chiudi) o col mouse.
+Voci di base: **camera**, schermo intero, monitor, pannello di debug, torna al menu, esci,
+chiudi. I giochi aggiungono le loro voci con `ActionPanel.add_item(id, etichetta, valore,
+cambia, attiva, owner)`: stanno prima delle voci di sistema e spariscono quando `owner`
+esce dall'albero.
+
+**Camera** (portatile o USB): il tracker manda a Godot circa una volta al secondo un
+messaggio di stato (§5.1) con le camere collegate (lette da sysfs senza aprirle: i nodi
+`/dev/videoN` con `index` 0) e quella in uso; scegliendone un'altra (frecce + Invio)
+Godot manda `set_camera` e il tracker la apre al volo con gli stessi parametri. Se non si
+apre torna alla precedente e lo scrive nel campo `error`, mostrato nel pannello. La scelta
+si ricorda per nome in `user://settings.cfg` (`AppSettings`) e al primo stato del tracker
+dopo l'avvio viene rimessa, se quella camera è collegata (anche se ha cambiato numero).
+Provato con il tracker vero: stato ricevuto; `set_camera` su un nodo che non si apre →
+ritorno alla camera di prima con l'errore.
 
 ### 6.3 Controller (strato 7)
 Nodi da aggiungere alla scena di gioco, configurati da Inspector con `player_id` e

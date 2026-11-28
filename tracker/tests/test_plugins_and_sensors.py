@@ -2,6 +2,8 @@
 scheletri (come un LiDAR) si collega alla pipeline senza toccare il codice esistente,
 e produce pacchetti validi che i giochi capiscono (effettori)."""
 import json
+
+from .helpers import recv_packets
 import socket
 
 import pytest
@@ -70,7 +72,7 @@ def test_new_sensor_plugs_into_pipeline_and_speaks_protocol():
                     [SINKS.get("udp")({"port": rx.getsockname()[1]})])
     pipe.run()
     pipe.close()
-    pkts = [json.loads(rx.recv(65536)) for _ in range(10)]
+    pkts = recv_packets(rx, 10)
     rx.close()
     last = pkts[-1]
     assert last["caps"] == ["effectors"]
