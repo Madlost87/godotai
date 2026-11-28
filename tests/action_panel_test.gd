@@ -132,10 +132,11 @@ func _test_game_items() -> void:
 	var level := [0]
 	_ap.add_item(&"difficolta", "Difficoltà", func() -> String: return ["facile", "media", "difficile"][level[0]],
 		func(d: int) -> void: level[0] = clampi(level[0] + d, 0, 2), Callable(), game)
+	_ap.add_item(&"gioco_2", "Seconda voce", Callable(), Callable(), func() -> void: pass, game)
 	var ids: Array = _ap.items.map(func(it: Dictionary) -> StringName: return it["id"])
 	_check(ids.find(&"difficolta") < ids.find(&"menu"), "la voce del gioco sta prima delle voci di sistema")
 	_ap.use_item(&"difficolta", 1)
 	_check(_ap.item_value(&"difficolta") == "media", "la voce del gioco funziona")
 	game.queue_free()
 	await process_frame
-	_check(not _ap.has_item(&"difficolta"), "il gioco si chiude: la sua voce sparisce")
+	_check(not _ap.has_item(&"difficolta") and not _ap.has_item(&"gioco_2"), "il gioco si chiude: tutte le sue voci spariscono")

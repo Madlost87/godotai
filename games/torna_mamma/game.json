@@ -1,0 +1,10 @@
+{
+  "id": "torna_mamma",
+  "title": "Torna dalla mamma",
+  "description": "Primo coding (4–7 anni): metti nello zaino cibi e carezze in fila e il riccetto li usa per arrivare dalla mamma.",
+  "controls": "Mano ferma su un simbolo: va nello zaino (o ne esce). Mano sul VAI! (o braccia alzate, Invio) per partire. F2: chi gioca, livello. Esc: menu.",
+  "scene": "torna_mamma.tscn",
+  "players": {"min": 1, "max": 2},
+  "requires": ["effectors"],
+  "optional": ["pose"]
+}

@@ -1,0 +1,44 @@
+{
+  "_legenda": "map: S piccolo, M mamma, . prato, * fiore, B cespuglio (non si passa), W ruscello e R sasso (si saltano con la carezza). symbols: cibi nella cesta (right, up, down, left) e carezza (jump). slots: caselle dello zaino. solution: una soluzione (il test controlla che funzioni). preset: zaino già pieno, con un errore da trovare.",
+  "tracks": {
+    "piccola": [
+      {"title": "Dritto dalla mamma", "map": ["S..M"], "symbols": ["right"], "slots": 4,
+       "solution": ["right", "right", "right"]},
+      {"title": "Strada lunga", "map": ["S.....M"], "symbols": ["right"], "slots": 7,
+       "solution": ["right", "right", "right", "right", "right", "right"]},
+      {"title": "Giù dalla collina", "map": ["S...", "...M"], "symbols": ["right", "down"], "slots": 6,
+       "solution": ["right", "right", "right", "down"]},
+      {"title": "Su per la collina", "map": ["...M", "S..."], "symbols": ["right", "up", "down"], "slots": 6,
+       "solution": ["right", "right", "right", "up"]},
+      {"title": "Il cespuglio", "map": ["S.B.M", "....."], "symbols": ["right", "up", "down"], "slots": 8,
+       "solution": ["right", "down", "right", "right", "up", "right"]},
+      {"title": "Il ruscello", "map": ["S.W.M"], "symbols": ["right", "jump"], "slots": 5,
+       "solution": ["right", "jump", "right"]},
+      {"title": "Il fiore", "map": [".*...", "S.B.M"], "symbols": ["right", "up", "down"], "slots": 8,
+       "solution": ["up", "right", "right", "right", "down", "right"]},
+      {"title": "Il sasso", "map": ["S..R..M"], "symbols": ["right", "up", "down", "jump"], "slots": 7,
+       "solution": ["right", "right", "jump", "right", "right"]}
+    ],
+    "grande": [
+      {"title": "Salta il ruscello", "map": ["S.W..M"], "symbols": ["right", "up", "down", "jump"], "slots": 5,
+       "solution": ["right", "jump", "right", "right"]},
+      {"title": "Il labirinto", "map": ["S..B..", ".B.B.M", ".B....", "......"],
+       "symbols": ["right", "up", "down", "jump"], "slots": 9,
+       "solution": ["right", "right", "down", "down", "right", "right", "up", "right"]},
+      {"title": "Aggiusta lo zaino", "map": ["S...", ".B.M"], "symbols": ["right", "up", "down"], "slots": 5,
+       "preset": ["right", "down", "right", "right"],
+       "solution": ["right", "right", "down", "right"]},
+      {"title": "La mamma è dall'altra parte", "map": ["M.B.S", "....."],
+       "symbols": ["right", "up", "down", "left"], "slots": 8,
+       "solution": ["down", "left", "left", "left", "up", "left"]},
+      {"title": "Due salti", "map": ["S.W.R.M"], "symbols": ["right", "up", "down", "jump"], "slots": 5,
+       "solution": ["right", "jump", "jump", "right"]},
+      {"title": "Aggiusta il salto", "map": ["S.W...", "....B.", ".....M"],
+       "symbols": ["right", "up", "down", "jump"], "slots": 7,
+       "preset": ["right", "right", "right", "right", "down", "down"],
+       "solution": ["right", "jump", "right", "right", "down", "down"]},
+      {"title": "Tre fiori, quattro caselle", "map": ["S*W*R*M"], "symbols": ["right", "up", "down", "jump"], "slots": 4,
+       "solution": ["right", "jump", "jump", "right"]}
+    ]
+  }
+}

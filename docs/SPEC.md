@@ -547,6 +547,29 @@ vita (3 vite). **Compensazione del ritardo**: il taglio si giudica dove era la l
 `now − BodyInput.input_latency` (0,12 s di default; la storia esatta del movimento è in
 `needle_angle_at`). `BodyInput.input_latency` è nel core per tutti i giochi di timing.
 
+### 6.8 Gioco "Torna dalla mamma" (primo coding, 4–7 anni)
+`games/torna_mamma/`. Il riccetto deve raggiungere la mamma dall'altra parte del prato.
+Le bambine mettono nello **zaino** una fila di simboli (il programma): cibi con una
+freccia disegnata (🥕 destra, 🍎 su, 🍐 giù, 🍓 sinistra: direzioni assolute, più facili
+sotto i 7 anni di "gira a destra/sinistra") e la **carezza** (coraggio: salta di due
+caselle ruscelli e sassi, non i cespugli). "Vai!" esegue i simboli uno alla volta,
+illuminando quello in uso; se il riccetto si ferma, il simbolo dove si è bloccato
+lampeggia e si riprova con lo stesso zaino (debug, nessuna punizione).
+- **Comandi solo con effettori e mano ferma** (`DwellTarget`): simbolo della cesta → prima
+  casella libera dello zaino (tenendo la mano se ne aggiunge un altro); simbolo nello
+  zaino → esce; pulsante VAI! (anche `game_start`, e con lo scheletro le due braccia
+  alzate). Tutto ciò che si tocca sta nella metà bassa. Funziona con webcam, tavolo o
+  pavimento proiettati. Tastiera: `ui_left/right`, `ui_down` (metti), `program_undo`
+  (Backspace, togli l'ultimo).
+- **Livelli in `levels.json`**, due percorsi con progressi separati e ricordati
+  (`AppSettings`): "piccola" (4–5 anni, niente sinistra) e "grande" (6–7: labirinti, livelli
+  con lo zaino già pieno da aggiustare, salti doppi, zaino corto). Ogni livello ha la sua
+  soluzione, verificata dal test. Regole in `program_runner.gd`, senza grafica.
+- **Turni**: pannello F2 → "Chi gioca": a turno (dopo ogni arrivo tocca all'altra),
+  solo la piccola, solo la grande; poi livello (avanti/indietro) e svuota lo zaino.
+- Prossimi passi possibili: tasca ×2/×3 (cicli), ricette (funzioni), afferra-e-lascia con
+  il pugno, cartoncini colorati veri come zaino, suoni.
+
 ## 7. Calibrazione
 
 **Procedura** (da ripetere quando si spostano camera o proiettore):

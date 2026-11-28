@@ -68,7 +68,9 @@ func add_item(id: StringName, label: String, value := Callable(), change := Call
 				break
 	items.insert(at, item)
 	if owner != null:
-		owner.tree_exiting.connect(remove_item.bind(id), CONNECT_ONE_SHOT)
+		# una funzione nuova per ogni voce: con .bind() Godot vedrebbe "già collegato"
+		# dalla seconda voce dello stesso nodo in poi
+		owner.tree_exiting.connect(func() -> void: remove_item(id), CONNECT_ONE_SHOT)
 
 
 func remove_item(id: StringName) -> void:
