@@ -42,6 +42,11 @@ Il gioco compare da solo nel menu (`launcher/`): non c'è nessun elenco da aggio
   `face`, `markers` (marker colorati), `effectors` (punti che toccano: mani o contatti).
 - **Preferisci `effectors` a giunture specifiche** quando basta "toccare": così il
   gioco funziona anche con un LiDAR o un altro sensore senza scheletro.
+- **Mani e faccia** (`hands`, `face`): il tracker le calcola **solo mentre gira un gioco
+  che le chiede** in `requires` o `optional` (costano CPU). Mettile in `optional` se il
+  gioco funziona anche senza, in `requires` se no. Poi usa i gesti di `GestureController`
+  (pugno, pizzico, bocca aperta, sorriso, testa girata/inclinata) o i valori di
+  `BodyMetrics.hand_open` / `hand_pinch` / `face_value`.
 - **Marker colorati**: un gioco che usa gli effettori li supporta già senza fare niente.
   Con `./tracker.sh --markers` il marker tenuto in mano prende il posto di quella mano
   (più preciso), e un marker senza persona vicina diventa un giocatore da solo con
@@ -70,9 +75,9 @@ Pezzi pronti in `core/`:
 | far toccare oggetti al corpo | `BodyColliders` nella scena + `collision_mask = BodyColliders.BODY_LAYER` sugli oggetti; `BodyColliders.owner_of(area)` dice chi ha toccato |
 | giocare con una mano sola | `BodyColliders.play_part = "hand_r"` (con un sensore senza destra/sinistra, o per un giocatore fatto solo da un marker, valgono tutti gli effettori) + `BodyDebugDraw.dim_side = "l"` |
 | il braccio come bastone | `BodyColliders.forearms = true` (rettangoli sugli avambracci, con `velocity`) |
-| un gesto come pulsante | `GestureController` (braccio alzato, braccia aperte…) → azione dell'Input Map |
+| un gesto come pulsante | `GestureController` (braccio alzato, braccia aperte, pugno, pizzico, bocca aperta, sorriso, testa girata/su/giù/inclinata…) → azione dell'Input Map |
 | un "clic" tenendo ferma la mano | `DwellTarget` |
-| misure del corpo | `BodyMetrics`: `arm_raised`, `torso_lean`, `arms_spread`, `arm_angle`, `effectors`; `BodyMetrics.Baseline` per accovacciarsi/saltare |
+| misure del corpo | `BodyMetrics`: `arm_raised`, `torso_lean`, `arms_spread`, `arm_angle`, `effectors`, `hand_open`, `hand_pinch`, `face_value` (NAN se il dato manca); `BodyMetrics.Baseline` per accovacciarsi/saltare |
 | vedere cosa vede il sensore | `BodyDebugDraw` (anche in trasparenza, con `modulate`) |
 | i dati grezzi | `BodyInput.get_players()`, `PlayerState.point("wrist_r")`, segnali `player_entered` / `player_lost` |
 

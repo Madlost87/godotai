@@ -21,6 +21,13 @@ class Detector(ABC):
 
     def __init__(self, params: dict[str, Any]) -> None:
         self.params = params
+        # A richiesta: gira solo se il gioco aperto chiede (requires/optional in game.json)
+        # una delle capacità che fornisce. Per i rilevatori costosi (mani, faccia).
+        self.on_demand = bool(params.get("on_demand", False))
+
+    def wanted(self, requested: set[str]) -> bool:
+        """Deve girare, date le capacità chieste dal gioco?"""
+        return not self.on_demand or any(c in requested for c in self.provides)
 
     @abstractmethod
     def process(self, frame: Frame, result: FrameResult) -> None: ...

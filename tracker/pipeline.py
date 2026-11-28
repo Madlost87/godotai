@@ -41,6 +41,10 @@ class Pipeline:
         self.control = control
         self.stabilizer = stabilizer
         self.session: dict[str, Any] = {}
+        # Capacità chieste dal gioco aperto (requires + optional): accendono i rilevatori
+        # a richiesta. Le capacità annunciate restano tutte, così il menu non le segnala mancanti.
+        self.requested: set[str] = set()
+        self._running: dict[int, bool] = {}
         self.fps = 0.0
         self._last_t: float | None = None
         check_compatibility(source, detectors)
@@ -59,6 +63,11 @@ class Pipeline:
                 self.projection.set_screen_aspect(aspect)
                 log.info("proporzioni dello schermo dal gioco: %.0f×%.0f (%.2f)", scr[0], scr[1], aspect)
                 changed = True
+        wants = {c for key in ("requires", "optional") if isinstance(session.get(key), list)
+                 for c in session[key] if isinstance(c, str)}
+        if wants != self.requested and ("requires" in session or "optional" in session or "game" in session):
+            self.requested = wants
+            changed = True
         if "max_players" not in session:
             return changed
         n = session.get("max_players")
@@ -91,6 +100,14 @@ class Pipeline:
             if self.stabilizer is not None:
                 self.stabilizer.set_camera_size(*frame.size)
         for det in self.detectors:
+            wanted = getattr(det, "wanted", None)  # rilevatori minimali: girano sempre
+            on = wanted(self.requested) if wanted is not None else True
+            if self._running.get(id(det)) != on:
+                self._running[id(det)] = on
+                if getattr(det, "on_demand", False):
+                    log.info("rilevatore %s %s", type(det).__name__, "acceso (chiesto dal gioco)" if on else "spento")
+            if not on:
+                continue
             t0 = time.perf_counter()
             det.process(frame, result)
             result.timings[type(det).__name__] = (time.perf_counter() - t0) * 1000

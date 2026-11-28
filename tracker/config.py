@@ -41,6 +41,11 @@ DEFAULTS: dict[str, Any] = {
             "min_visibility": 0.15,
             "margin": 0.05,  # punti oltre questo margine fuori dall'immagine scartati
         },
+        # Mani e faccia (fase 6): costano ~10–20 ms a frame ciascuno, quindi girano solo
+        # per i giochi che li chiedono in game.json (requires/optional: "hands", "face").
+        # Il modello si scarica e si carica alla prima richiesta.
+        "hands": {"enabled": True, "on_demand": True, "num_hands": 2},
+        "face": {"enabled": True, "on_demand": True, "num_faces": 2},
         # Marker colorati in mano (fase 5): si attivano con --markers. Colori tarabili con
         # `python -m tracker.tools.tune_colors` (vuoto = default di detectors/colors.py).
         "colors": {

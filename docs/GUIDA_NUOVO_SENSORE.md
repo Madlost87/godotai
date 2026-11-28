@@ -86,6 +86,11 @@ oppure da riga di comando: `./tracker.sh --source lidar2d --detectors lidar_blob
 4. **Test**: come `tracker/tests/test_plugins_and_sensors.py`, che collega un LiDAR
    finto alla pipeline e controlla che i pacchetti siano validi.
 
+Un rilevatore costoso che serve solo ad alcuni giochi (come `hands` e `face`) si mette
+**a richiesta**: `"on_demand": true` nella sua config. Gira solo mentre il gioco aperto
+chiede una delle sue capacità (`provides`) in `requires` / `optional` di `game.json`.
+Conviene allora creare il modello alla prima chiamata di `process`, non nel costruttore.
+
 Se sorgente e rilevatore non sono compatibili (es. `pose` con `scan2d`), la pipeline si
 ferma subito con un messaggio chiaro.
 

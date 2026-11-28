@@ -59,7 +59,10 @@ func _test_overlay() -> void:
 	for i in 20:
 		bi.ingest_packet({"v": 1, "t": 500.0 + i / 30.0, "fps": 30.0, "caps": ["pose"], "players": [{"id": "p1", "pose": {
 			"shoulder_l": [0.45, 0.5, 1.0], "shoulder_r": [0.55, 0.5, 1.0],
-			"elbow_r": [0.6, 0.45, 1.0], "wrist_r": [0.62, 0.3, 1.0]}}]}, t0 + i / 30.0)
+			"elbow_r": [0.6, 0.45, 1.0], "wrist_r": [0.62, 0.3, 1.0]},
+			"hands": {"r": {"wrist": [0.62, 0.3, 1.0], "open": 0.9, "pinch": 0.1}},
+			"face": {"x": 0.5, "y": 0.3, "yaw": 12.0, "pitch": -3.0, "roll": 2.0, "mouth_open": 0.4, "smile": 0.1}}]},
+			t0 + i / 30.0)
 	await process_frame
 	await process_frame  # disegno del pannello senza errori
 	var text := ""
@@ -68,6 +71,7 @@ func _test_overlay() -> void:
 	_check(text.contains("pacchetti/s") and text.contains("30.0 fps"), "frequenza del sensore e pacchetti/s")
 	_check(text.contains("p1:") and text.contains("mano destra sì") and text.contains("hand_r"), "giocatore, mano destra ed effettore")
 	_check(text.contains("Capacità: pose"), "capacità")
+	_check(text.contains("destra aperta 0.9") and text.contains("girata +12°"), "mano aperta e testa girata")
 	_check(text.contains("Ritardo stimato") and text.contains("Filtro"), "ritardo stimato e filtro")
 	_check(ov.get_node("Skeleton").get_script().resource_path.ends_with("body_debug_draw.gd"), "disegna gli scheletri")
 

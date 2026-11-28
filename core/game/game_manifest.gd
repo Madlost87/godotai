@@ -58,7 +58,7 @@ func is_valid() -> bool:
 
 ## Richiesta per il tracker (BodyInput.set_session).
 func session() -> Dictionary:
-	return {"max_players": max_players, "requires": Array(requires), "game": id}
+	return {"max_players": max_players, "requires": Array(requires), "optional": Array(optional), "game": id}
 
 
 ## Capacità richieste che il sensore collegato non ha.

@@ -92,6 +92,7 @@ func _test_metrics() -> void:
 	draw.free()
 
 	_test_marker_effectors()
+	_test_hands_face()
 	_test_tracking_quality()
 
 
@@ -116,6 +117,43 @@ func _test_marker_effectors() -> void:
 	only.apply({"id": "red", "marker": {"x": 0.5, "y": 0.5, "area": 0.004}}, 0.0, 1.0, 10.0)
 	var eff := BodyMetrics.effectors(only)
 	_check(eff.keys() == ["marker"], "giocatore fatto solo dal marker: effettore \"marker\"")
+
+
+## PlayerState con mani e faccia (come dal tracker con "hands" e "face").
+static func with_hands_face(open_r: float, pinch_r: float, face: Dictionary) -> PlayerState:
+	var p := state({"wrist_r": Vector2(0.6, 0.3)})
+	var pkt := {"id": "p1", "hands": {"r": {"wrist": [0.6, 0.3, 1.0], "open": open_r, "pinch": pinch_r}}}
+	if not face.is_empty():
+		var f := {"x": 0.5, "y": 0.2}
+		f.merge(face)
+		pkt["face"] = f
+	p.apply(pkt, 0.0, 1.0, 10.0)
+	return p
+
+
+func _test_hands_face() -> void:
+	print("-- mani e faccia")
+	var fist := with_hands_face(0.1, 0.0, {"yaw": 30.0, "pitch": -10.0, "roll": 5.0, "mouth_open": 0.8, "smile": 0.2})
+	_check(is_equal_approx(BodyMetrics.hand_open(fist, "r"), 0.1) and is_nan(BodyMetrics.hand_open(fist, "l")),
+		"hand_open: valore della mano vista, NAN per quella non vista")
+	_check(is_equal_approx(BodyMetrics.face_value(fist, "yaw"), 30.0) and is_nan(BodyMetrics.face_value(state({}), "yaw")),
+		"face_value: yaw, NAN senza faccia")
+	var g: Node = load(GestureScript).new()
+	var cases := [
+		[g.Gesture.HAND_CLOSED, 0.9, "pugno chiuso"], [g.Gesture.PINCH, 0.0, "nessun pizzico"],
+		[g.Gesture.MOUTH_OPEN, 0.8, "bocca aperta"], [g.Gesture.SMILE, 0.2, "sorriso"],
+		[g.Gesture.HEAD_TURN_RIGHT, 1.0, "testa girata a destra (30° ≥ 25°)"], [g.Gesture.HEAD_TURN_LEFT, 0.0, "non a sinistra"],
+		[g.Gesture.HEAD_DOWN, 0.4, "testa un po' in giù (10° / 25°)"], [g.Gesture.HEAD_TILT_RIGHT, 0.2, "inclinata a destra"],
+	]
+	for c: Array in cases:
+		g.gesture = c[0]
+		_check(absf(g.value_for(fist) - float(c[1])) < 0.01, "gesto: %s (%.2f)" % [c[2], g.value_for(fist)])
+	g.gesture = g.Gesture.HAND_CLOSED
+	g.side = "l"
+	_check(g.value_for(fist) == 0.0, "gesto della mano sinistra: la sinistra non è vista → 0")
+	g.side = ""
+	_check(g.value_for(state({"wrist_r": Vector2(0.6, 0.3)})) == 0.0, "senza dati delle mani il gesto non scatta")
+	g.free()
 
 
 func _test_tracking_quality() -> void:

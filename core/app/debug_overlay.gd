@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   toccano gli oggetti dei giochi;
 ## - sorgente, fps del sensore, pacchetti/s, età dell'ultimo, irregolarità degli arrivi
 ##   (PacketStats), fps di Godot, ritardo stimato, filtro, capacità, sessione;
-## - per ogni giocatore: mani viste, effettori; negli ultimi secondi quanto spesso si
+## - per ogni giocatore: mani viste, effettori, mano aperta/pizzico e testa (se ci sono); negli ultimi secondi quanto spesso si
 ##   vedono mani e gomiti, con un consiglio se il sensore vede male (TrackingQuality).
 ## Le statistiche si raccolgono anche a pannello chiuso: quando lo apri sono già pronte.
 
@@ -108,6 +108,19 @@ func lines() -> Array:
 			p.id, p.point_names().size(),
 			"sì" if BodyMetrics.has_hand(p, "r") else "no", "sì" if BodyMetrics.has_hand(p, "l") else "no",
 			", ".join(eff) if not eff.is_empty() else "nessuno"], BodyDebugDraw.color_for(p.id)])
+		var hands: PackedStringArray = []
+		for side in ["l", "r"]:
+			var o := BodyMetrics.hand_open(p, side)
+			if not is_nan(o):
+				hands.append("%s aperta %.1f, pizzico %.1f" % [
+					"destra" if side == "r" else "sinistra", o, BodyMetrics.hand_pinch(p, side)])
+		if not hands.is_empty():
+			out.append(["    mani: " + "  ·  ".join(hands), DIM])
+		var yaw := BodyMetrics.face_value(p, "yaw")
+		if not is_nan(yaw):
+			out.append(["    testa: girata %+d°, su %+d°, inclinata %+d°  ·  bocca %.1f, sorriso %.1f" % [
+				roundi(yaw), roundi(BodyMetrics.face_value(p, "pitch")), roundi(BodyMetrics.face_value(p, "roll")),
+				BodyMetrics.face_value(p, "mouth_open"), BodyMetrics.face_value(p, "smile")], DIM])
 	var q := quality.stats()
 	if q["person"] > 0.0:
 		var seen := "Ultimi %d s: persona %d%%  ·  mani %d%%" % [roundi(quality.window), roundi(q["person"] * 100.0), roundi(q["hands"] * 100.0)]

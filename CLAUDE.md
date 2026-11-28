@@ -20,7 +20,7 @@ cambiano le decisioni). Guide: `docs/GUIDA_NUOVO_GIOCO.md`, `docs/GUIDA_NUOVO_SE
 - `games/<id>/` — un gioco per cartella: `game.json`, scena, script (`extends BodyGame`), `tests/`. `games/_template/` è il modello (non è un gioco, ma è testato).
 - `launcher/` — menu, scena principale; trova i giochi da solo.
 - `tools/` — calibrazione, demo del corpo. `examples/` — demo iniziale (contatore).
-- `tracker/` — Python a plugin: `sources/`, `detectors/` (si registrano da soli), `identity.py`, `stabilizer.py` (punti che non lampeggiano né saltano), `protocol.py` (contratto v1 + `validate_packet`), `sinks.py`, `calibration.py`, `control.py`.
+- `tracker/` — Python a plugin: `sources/`, `detectors/` (si registrano da soli; `hands`/`face` girano solo se il gioco li chiede in game.json), `identity.py`, `stabilizer.py` (punti che non lampeggiano né saltano), `protocol.py` (contratto v1 + `validate_packet`), `sinks.py`, `calibration.py`, `control.py`.
 - `data/` — file condivisi Godot/Python (pattern ArUco). `docs/` — spec e guide.
 - `addons/godot_ai/` — plugin Godot AI 4.4.2: non modificarlo.
 

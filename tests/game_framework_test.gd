@@ -138,6 +138,8 @@ func _test_launcher_and_body_game() -> void:
 	_check(current_scene != null and current_scene.scene_file_path.ends_with("bubbles.tscn"), "mano ferma sulla scheda → parte il gioco")
 	_check(_bi.get_session().get("game") == "bubbles" and int(_bi.get_session().get("max_players")) == 1,
 		"il gioco manda la sua sessione (da game.json)")
+	_check(Array(_bi.get_session().get("optional", [])) == ["pose"] and Array(_bi.get_session().get("requires", [])) == ["effectors"],
+		"la sessione porta requires e optional: accendono i rilevatori a richiesta del tracker (mani, faccia)")
 
 	# Esc (game_exit) → di nuovo il menu.
 	var ev := InputEventAction.new()

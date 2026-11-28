@@ -410,6 +410,32 @@ es. `red_pointer_click`, `blue_head_steer_left`.
 
 Quale controller usare e come si chiama ogni azione si decide gioco per gioco.
 
+**`GestureController`, gesti disponibili** (fatto): braccia (`ANY_ARM_RAISED`,
+`BOTH_ARMS_RAISED`, `ARMS_SPREAD`); mani, capacità `hands` (`HAND_CLOSED`, `PINCH`, con
+`side` = "l"/"r"/qualsiasi); faccia, capacità `face` (`MOUTH_OPEN`, `SMILE`, `BROWS_UP`,
+`HEAD_TURN_LEFT/RIGHT`, `HEAD_UP/DOWN`, `HEAD_TILT_LEFT/RIGHT`, pieni a `head_angle`
+gradi, default 25). Senza il dato (sensore senza la capacità, mano non vista) il gesto
+non scatta. Valori pronti in `BodyMetrics`: `hand_open`, `hand_pinch`, `face_value`
+(NAN se mancano).
+
+### 6.3.1 Mani e faccia (fase 6)
+Rilevatori `hands` (MediaPipe Hand Landmarker) e `face` (Face Landmarker),
+`tracker/detectors/hands.py` e `face.py`. **A richiesta** (`on_demand` in config): girano
+solo mentre il gioco aperto chiede `hands` / `face` in `game.json` (`requires` o
+`optional`, mandati nella sessione); le capacità sono annunciate comunque, così il menu
+non le segnala mancanti. I modelli si scaricano e si caricano alla prima richiesta.
+Costo misurato a 1280×720: mani ~17 ms, faccia ~7 ms per frame (pose ~13 ms).
+- Mani: punti `wrist`, `thumb_tip`, `index_tip`, `middle_tip`, `ring_tip`, `pinky_tip`;
+  `open` (punte delle dita / palmo: 0 pugno, 1 aperta) e `pinch` (pollice–indice / palmo),
+  indipendenti dalla distanza dalla camera. Ogni mano va alla persona con il polso della
+  pose più vicino (che ne decide il lato); senza polso, alla persona più vicina con il
+  lato della handedness di MediaPipe (invertita: la camera non è a specchio).
+- Faccia: x, y = punta del naso; `yaw` (+ = girata a destra sullo schermo), `pitch`
+  (+ = in su), `roll` (+ = inclinata a destra sullo schermo), in gradi, dalla matrice di
+  trasformazione; `mouth_open`, `smile`, `blink`, `brows_up` 0..1 dalle blendshape. Segni
+  verificati su un ritratto ruotato e specchiato (yaw e roll misurati, pitch dalla stessa
+  convenzione degli assi) e fissati nei test.
+
 **Valori derivati del busto (F15)**: una classe di utilità `BodyMetrics` (statica, in
 GDScript) calcola da un `PlayerState`, usando solo i punti disponibili:
 
@@ -553,7 +579,7 @@ quindi la posizione corrisponde a dove cadrebbe la sua **ombra**. È una scelta 
 | 3 🟡 | Calibrazione ArUco | Lo scheletro proiettato sta sopra la persona come un'ombra (errore < 2% dello schermo sul piano). **Codice e test fatti (anche: marker renderizzati da Godot riconosciuti da OpenCV); manca la prova con proiettore e camera reali** |
 | 4 🟡 | `BodyMetrics` + primi controller + minigioco "Bolle" (§6.4) | Un minigioco giocabile solo col corpo, senza marker. **Fatto e testato con simulatore e tracker sintetico; manca la prova con la webcam del portatile.** Pannello di debug (F3, §6.2) fatto |
 | 5 🟡 | Marker colorati (OpenCV + `tune_colors.py`), modalità `markers`/`mixed` | 3 marker stabili col proiettore acceso; il colore resta allo scheletro giusto. **Codice e test fatti (immagini sintetiche, pipeline completa); manca la prova con marker veri** |
-| 6 | Mani e faccia (MediaPipe Hands, Face) | Mano aperta/chiusa e inclinazione della testa nella demo |
+| 6 🟡 | Mani e faccia (MediaPipe Hands, Face) | Mano aperta/chiusa e inclinazione della testa nella demo. **Codice e test fatti (rilevatori a richiesta, gesti, pannello F3, demo che li chiede); manca la prova dal vivo** |
 | 7 | Rifinitura: latenza, parametri, `play.sh` avvia tracker + gioco | N1–N3 rispettati |
 
 ## 10.1 Prestazioni misurate (2026-11-25, Intel Core Ultra 7 155H, 22 thread, solo CPU)

@@ -156,3 +156,27 @@ class Baseline:
 
 	func jump() -> float:
 		return maxf(offset, 0.0)
+
+
+# --- Mani e faccia (capacità "hands" e "face", docs/SPEC.md fase 6) -----------------
+# Restituiscono NAN se il dato non c'è (sensore senza la capacità, mano o faccia non viste):
+# usa is_nan() o i gesti di GestureController, che trattano NAN come "gesto non fatto".
+
+## Mano aperta (1) o chiusa a pugno (0).
+static func hand_open(p: PlayerState, side: String) -> float:
+	var k := StringName("hand_%s.open" % side)
+	return p.value(k) if p.has_value(k) else NAN
+
+
+## Pollice e indice che si toccano (1) o lontani (0).
+static func hand_pinch(p: PlayerState, side: String) -> float:
+	var k := StringName("hand_%s.pinch" % side)
+	return p.value(k) if p.has_value(k) else NAN
+
+
+## Valore della faccia: "yaw" (gradi, + = girata a destra sullo schermo), "pitch" (+ = in
+## su), "roll" (+ = inclinata a destra sullo schermo), "mouth_open", "smile", "blink",
+## "brows_up" (0..1).
+static func face_value(p: PlayerState, value_name: String) -> float:
+	var k := StringName("face." + value_name)
+	return p.value(k) if p.has_value(k) else NAN
