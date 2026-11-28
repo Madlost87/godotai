@@ -1,8 +1,9 @@
 # Spec — Input corporeo per giochi proiettati
 
 Versione 0.7 — 2026-11-25 — stato: **fase 1 completata; fasi 2, 3 e 4 implementate**, da
-validare con persone, camera e proiettore reali (vedi §10). **§10.2 (cursore fluido e
-stabile): implementato e misurato offline; manca la prova con una registrazione nuova.** Per ora si prova con la webcam
+validare con persone, camera e proiettore reali (vedi §10). §10.2 (cursore fluido e
+stabile): fatto e giudicato migliore dall'utente; da riverificare a 1,5–2 m dalla camera.
+Per ora si prova con la webcam
 del portatile, senza proiettore (coordinate camera a specchio, senza calibrazione).
 
 Novità della 0.7: repo predisposta per molti giochi e per cambiare sensore (§4.1):
@@ -534,7 +535,7 @@ quindi la posizione corrisponde a dove cadrebbe la sua **ombra**. È una scelta 
 | Stadio | Misura |
 |--------|--------|
 | Camera HP FHD 640×480 MJPG | 30 fps (con `buffers: 2`; con 1 buffer scendeva a 20 fps) |
-| Camera HP FHD 1280×720 MJPG (default dal 2026-11-27) | 30 fps; pose `full` ~14 ms/frame (p90 19), come a 640×480 |
+| Camera HP FHD 1280×720 MJPG (default dal 2026-11-26) | 30 fps; pose `full` ~14 ms/frame (p90 19), come a 640×480 |
 | Pose `lite`, 1–2 persone | 20–21 ms/frame (p95 28 ms) → max ~50 fps |
 | Pose `full`, 1–2 persone | 26–27 ms/frame (p95 31 ms) → max ~37 fps |
 | Pose `heavy`, 1 / 2 persone | 60 / 95 ms/frame → 17 / 10 fps: **non adatto** al tempo reale |
@@ -553,10 +554,11 @@ misurare con un test dedicato (fase 7).
 Misure ottenute con l'immagine pubblica di prova di MediaPipe (`pose.jpg`), composta in
 frame con 1 e 2 persone in movimento.
 
-## 10.2 DA FARE — Movimento del cursore (mano) fluido e stabile
+## 10.2 Movimento del cursore (mano) fluido e stabile
 
-Stato: **implementato il 2026-11-27, misurato offline sulla registrazione sotto; manca la
-prova dal vivo con una registrazione nuova** (punto 5 del piano). Segnalazione dell'utente:
+Stato: **fatto il 2026-11-26; provato dal vivo il 2026-11-26 e il 2026-11-28, l'utente lo
+giudica migliore. Resta da riverificare** presenza della mano e interruzioni con la persona
+a 1,5–2 m (nelle prove era ancora vicina: gomiti quasi mai visti). Segnalazione dell'utente:
 in gioco il cursore della mano "si muove molto, non è fluido, fa scatti, trema".
 
 ### Misure (registrazione reale `recordings/session_tracker_analisi2.jsonl`, solo in locale, non versionata; 53 s, 29,4 fps, webcam del portatile, stanza in penombra, utente vicino al portatile)
@@ -596,7 +598,7 @@ utente troppo vicino alla camera, inquadratura 4:3.
 5. Nuova registrazione con lo stesso protocollo (10 s fermo, movimenti lenti, veloci, su e
    giù, gioco) e confronto con le misure sopra.
 
-### Fatto (2026-11-27)
+### Fatto (2026-11-26)
 1. `tracker/stabilizer.py`, stadio dopo l'identità (config `stabilizer`): isteresi
    0,5/0,25, tenuta 0,25 s, salti isolati > 0,25 altezze scartati. La pose passa i punti
    da 0,15 in su (`min_visibility`). Le registrazioni salvano i punti **prima** dello
@@ -624,6 +626,22 @@ il miglioramento dovrebbe essere maggiore.
 
 `analyze_recording --stabilize` simula lo stabilizzatore su una registrazione (interruzioni
 dei pacchetti: da 109 a 16).
+
+### Prove dal vivo (in Godot: registrazione rigiocata in `PlayerState`, mano a 60 Hz su 1152×720)
+
+| | Obiettivo | 26/11, 2 min, 640×480 | 28/11, 27 s, 1280×720 | Prima |
+|---|---|---|---|---|
+| Rumore da fermo, 90° percentile | ≤ 3 px | **1,1 px** ✅ | **1,4 px** ✅ | 4,8 px |
+| Lampeggi del polso | — | 78 in 2 min | 20 in 27 s | 184 in 53 s |
+| Mano visibile | ≥ 90% | 80% | 68% | 67% |
+| Interruzioni > 0,3 s | ≤ 1/min | 2,5/min | 3 in 27 s | 13 in 53 s |
+| Salti > 60 px | nessuno falso | 6 | 4 | 23 |
+| Gomito destro visibile | — | 11% | 1% | 0,1% |
+
+Tremolio risolto. Le interruzioni rimaste sono la mano fuori inquadratura (persona troppo
+vicina, polso sul bordo basso; nella prova del 28/11 anche l'ingresso e l'uscita), non
+lampeggi. Giudizio dell'utente: "meglio". **Da fare quando si riprende**: prova di 2–3
+minuti a 1,5–2 m (gomiti visibili) entrando nei tre giochi, e controllo dei criteri sotto.
 
 ### Criteri di accettazione (con persona a 1,5–2 m e luce accesa)
 - mano destra presente ≥ 90% dei frame in cui il polso è nell'inquadratura;
