@@ -503,6 +503,8 @@ senza toccare Python e si testa con le registrazioni.
 - `BodyColliders` (Node2D): `Area2D` sulle mani (cerchi) e, se attivato, sugli avambracci
   (rettangoli), sul layer fisico 2 "body". Metadati `player_id`, `part`, `velocity`;
   `BodyColliders.owner_of(area)`. Disegna le mani come "cursori" colorati per giocatore.
+  **Un solo cursore alla volta** (giochi a turni, tavolo con tante mani):
+  `single_effector = true`: comanda una mano finché si vede, poi la prima che c'è.
   **Giochi a una mano**: `play_part = "hand_r"` → con la capacità `pose` solo la mano
   destra ha un'area (la sinistra non tocca niente); senza `pose` (es. LiDAR) valgono tutti
   gli effettori. `part_filter` resta per un filtro fisso. Lo scheletro (`BodyDebugDraw`)
@@ -581,8 +583,14 @@ lampeggia e si riprova con lo stesso zaino (debug, nessuna punizione).
   soluzione, verificata dal test. Regole in `program_runner.gd`, senza grafica.
 - **Turni**: pannello F2 → "Chi gioca": a turno (dopo ogni arrivo tocca all'altra),
   solo la piccola, solo la grande; poi livello (avanti/indietro) e svuota lo zaino.
-- Prossimi passi possibili: tasca ×2/×3 (cicli), ricette (funzioni), afferra-e-lascia con
-  il pugno, cartoncini colorati veri come zaino, suoni.
+- **Una mano sola alla volta** (richiesta dell'utente: con più mani si faceva confusione):
+  `players.max = 1`, con lo scheletro conta solo la destra (`play_part`, la sinistra è
+  grigia), e `BodyColliders.single_effector` tiene un solo cursore anche sul tavolo, dove
+  le mani sono tutte uguali. Si gioca a turno.
+- Prossimi passi: **gioco a due riccetti** (idea dell'utente): due riccetti e due mamme,
+  uno zaino ciascuno, una mano per giocatrice (ognuna legata al suo riccetto, le altre
+  ignorate); tasca ×2/×3 (cicli), ricette (funzioni), afferra-e-lascia con il pugno,
+  cartoncini colorati veri come zaino, suoni.
 
 ## 7. Calibrazione
 

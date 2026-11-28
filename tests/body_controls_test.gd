@@ -274,6 +274,19 @@ func _test_colliders(bi: Node) -> void:
 	_check(bc.get_part(&"red", "marker") != null, "gioco a una mano: il giocatore fatto solo dal marker tocca comunque")
 	bc.play_part = ""
 
+	# Una mano sola alla volta: comanda la prima, le altre no; se sparisce, passa a un'altra.
+	bc.single_effector = true
+	var two_hands := [
+		{"id": "p1", "effectors": {"e0": [0.3, 0.5, 1.0]}},
+		{"id": "p2", "effectors": {"e0": [0.7, 0.5, 1.0]}},
+	]
+	await _feed_for(bi, 0.2, [two_hands[0]])
+	await _feed_for(bi, 0.2, two_hands)
+	_check(bc.get_parts().size() == 1 and bc.get_part(&"p1", "e0") != null, "una mano sola: comanda quella arrivata prima")
+	await _feed_for(bi, 0.5, [two_hands[1]])
+	_check(bc.get_parts().size() == 1 and bc.get_part(&"p2", "e0") != null, "la prima esce: comanda l'altra")
+	bc.single_effector = false
+
 	await create_timer(0.5).timeout  # nessun dato: il giocatore si perde
 	await physics_frame
 	await physics_frame

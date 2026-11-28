@@ -157,6 +157,17 @@ func _test_game() -> void:
 	game.load_level("grande", 2)
 	_check(game.program.size() == 4, "livello «aggiusta lo zaino»: lo zaino arriva già pieno")
 
+	# una mano sola: con due mani sul prato c'è un solo cursore
+	var bc: Node = game.get_node("BodyColliders")
+	_check(bc.single_effector and bc.play_part == "hand_r", "una mano sola (la destra con lo scheletro)")
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 300:
+		_bi.ingest_packet({"v": 1, "caps": ["effectors"], "players": [
+			{"id": "p1", "effectors": {"e0": [0.3, 0.7, 1.0]}}, {"id": "p2", "effectors": {"e0": [0.6, 0.7, 1.0]}}]})
+		await process_frame
+	_check(bc.get_parts().size() == 1, "due mani in gioco: un solo cursore attivo")
+	await _away(0.4)
+
 	# pannello F2
 	var ap: Node = root.get_node("ActionPanel")
 	_check(ap.has_item(&"tm_mode") and ap.has_item(&"tm_level") and ap.has_item(&"tm_clear"), "voci del gioco nel pannello F2")

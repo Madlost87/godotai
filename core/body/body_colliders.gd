@@ -25,6 +25,10 @@ const BODY_LAYER := 2  # bit del layer 2 "body"
 ## (es. "hand_r"; l'altra mano non crea aree e non tocca niente). Senza "pose" (es. un
 ## LiDAR, che non sa quale mano è) valgono tutti gli effettori. Vuoto = tutte le mani.
 @export var play_part: String = ""
+## Un solo punto che tocca alla volta, per tutti i giocatori insieme (giochi a turni, o
+## tavolo con tante mani): comanda una mano finché si vede; se sparisce, la prima che c'è
+## (la più vicina a dove era l'ultima). Le altre non creano aree e non tocca niente.
+@export var single_effector: bool = false
 ## Avambracci (gomito → mano) come bastoni: per i giochi "braccio come bastone".
 @export var forearms: bool = false
 ## Raggio delle aree sugli effettori, in frazione dell'altezza dello schermo.
@@ -35,6 +39,8 @@ const BODY_LAYER := 2  # bit del layer 2 "body"
 @export var show_parts: bool = true
 
 var _parts: Dictionary = {}  # "id/part" -> Area2D
+var _active_key: String = ""  # con single_effector: "id/part" della mano che comanda
+var _active_pos := Vector2.ZERO
 
 
 static func is_body_part(area: Area2D) -> bool:
@@ -76,6 +82,7 @@ func _physics_process(delta: float) -> void:
 	var h := get_viewport_rect().size.y
 	var alive := {}
 	var filter := active_filter()
+	var candidates: Array = []  # [id, part, pos]
 	for p in BodyInput.get_players():
 		if effectors:
 			var eff := BodyMetrics.effectors(p)
@@ -83,8 +90,13 @@ func _physics_process(delta: float) -> void:
 			for part: String in eff:
 				if not pf.is_empty() and not pf.has(part):
 					continue
-				var key := _place_circle(p.id, part, eff[part], h * hand_radius_ratio, delta)
-				alive[key] = true
+				candidates.append([p.id, part, eff[part]])
+	if single_effector:
+		candidates = _pick_single(candidates)
+	for c: Array in candidates:
+		var key := _place_circle(c[0], c[1], c[2], h * hand_radius_ratio, delta)
+		alive[key] = true
+	for p in BodyInput.get_players():
 		if forearms:
 			for side in ["l", "r"]:
 				var elbow := StringName("elbow_" + side)
@@ -98,6 +110,27 @@ func _physics_process(delta: float) -> void:
 			part_removed.emit(a)
 			a.queue_free()
 	queue_redraw()
+
+
+## Con single_effector: tiene solo la mano che comanda (vedi sopra).
+func _pick_single(candidates: Array) -> Array:
+	if candidates.is_empty():
+		_active_key = ""
+		return candidates
+	var best: Array = []
+	for c: Array in candidates:
+		if "%s/%s" % [c[0], c[1]] == _active_key:
+			best = c
+	if best.is_empty():
+		var best_d := INF
+		for c: Array in candidates:
+			var d := (c[2] as Vector2).distance_to(_active_pos) if _active_key != "" else 0.0
+			if best.is_empty() or d < best_d:
+				best = c
+				best_d = d
+	_active_key = "%s/%s" % [best[0], best[1]]
+	_active_pos = best[2]
+	return [best]
 
 
 func _get_area(player_id: StringName, part: String, circle: bool) -> Area2D:

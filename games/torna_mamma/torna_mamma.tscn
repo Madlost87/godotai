@@ -12,7 +12,10 @@ modulate = Color(1, 1, 1, 0.18)
 script = ExtResource("2_draw")
 line_width = 5.0
 show_labels = false
+dim_side = "l"
 
 [node name="BodyColliders" type="Node2D" parent="."]
 script = ExtResource("3_colliders")
 hand_radius_ratio = 0.035
+play_part = "hand_r"
+single_effector = true

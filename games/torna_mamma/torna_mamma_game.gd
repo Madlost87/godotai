@@ -7,6 +7,8 @@ extends BodyGame
 ## simboli uno alla volta; quello in uso si illumina. Se si ferma, il simbolo dove si è
 ## bloccato lampeggia (debug) e si riprova, senza punizioni.
 ##
+## Una mano sola alla volta (BodyColliders.single_effector; con lo scheletro la destra):
+## si gioca a turno, senza mani che si sovrappongono.
 ## Comandi (tutti con la mano ferma, funzionano con webcam, tavolo o pavimento proiettato):
 ## - simbolo della cesta → va nella prima casella libera dello zaino;
 ## - simbolo nello zaino → torna nella cesta;

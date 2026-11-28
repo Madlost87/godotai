@@ -78,6 +78,7 @@ Pezzi pronti in `core/`:
 |---|---|
 | far toccare oggetti al corpo | `BodyColliders` nella scena + `collision_mask = BodyColliders.BODY_LAYER` sugli oggetti; `BodyColliders.owner_of(area)` dice chi ha toccato |
 | giocare con una mano sola | `BodyColliders.play_part = "hand_r"` (con un sensore senza destra/sinistra, o per un giocatore fatto solo da un marker, valgono tutti gli effettori) + `BodyDebugDraw.dim_side = "l"` |
+| un solo cursore alla volta (giochi a turni, tavolo con tante mani) | `BodyColliders.single_effector = true` |
 | il braccio come bastone | `BodyColliders.forearms = true` (rettangoli sugli avambracci, con `velocity`) |
 | un gesto come pulsante | `GestureController` (braccio alzato, braccia aperte, pugno, pizzico, bocca aperta, sorriso, testa girata/su/giù/inclinata…) → azione dell'Input Map |
 | un "clic" tenendo ferma la mano | `DwellTarget` |
