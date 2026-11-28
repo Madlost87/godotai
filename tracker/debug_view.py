@@ -41,6 +41,11 @@ class DebugView:
         h, w = img.shape[:2]
         for person in result.persons:
             self._draw_person(img, person, w, h)
+        for m in result.markers:  # marker colorati: cerchio del loro colore e nome
+            c = MARKER_BGR.get(m.color, (255, 255, 255))
+            r = max(int((m.area * w * h / 3.1416) ** 0.5), 6)
+            cv2.circle(img, self._px(m.x, m.y, w, h), r + 6, c, 3, cv2.LINE_AA)
+            cv2.putText(img, m.color, self._px(m.x, m.y, w, h), cv2.FONT_HERSHEY_SIMPLEX, 0.6, c, 2, cv2.LINE_AA)
         lines = [f"{fps:4.1f} fps   persone: {len(result.persons)}   giocatori: {len(packet['players'])}"]
         lines += [f"{k}: {v:.1f} ms" for k, v in result.timings.items()]
         warn = image_advice(result.frame.image) if result.frame.kind == "image" else ""
@@ -86,6 +91,7 @@ class DebugView:
         cv2.destroyAllWindows()
 
 
+MARKER_BGR = {"red": (60, 60, 255), "blue": (255, 120, 60), "yellow": (40, 230, 255)}
 DARK_LEVEL = 70  # luminosità media (0..255) sotto cui MediaPipe perde le mani
 
 

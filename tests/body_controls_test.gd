@@ -91,7 +91,31 @@ func _test_metrics() -> void:
 	_check(not draw.is_dimmed(&"wrist_r") and not draw.is_dimmed(&"shoulder_l"), "scheletro: destra e spalle a colori")
 	draw.free()
 
+	_test_marker_effectors()
 	_test_tracking_quality()
+
+
+## PlayerState con pose e marker (x, y normalizzati).
+static func with_marker(pose: Dictionary, marker: Vector2) -> PlayerState:
+	var p := state(pose)
+	p.apply({"id": "p1", "marker": {"x": marker.x, "y": marker.y, "area": 0.004}}, 0.0, 1.0, 10.0)
+	return p
+
+
+func _test_marker_effectors() -> void:
+	print("-- marker colorati come effettori")
+	var hands := {"wrist_r": Vector2(0.7, 0.3), "wrist_l": Vector2(0.3, 0.7)}
+	var right := BodyMetrics.effectors(with_marker(hands, Vector2(0.72, 0.27)))
+	_check((right["hand_r"] as Vector2).is_equal_approx(Vector2(0.72, 0.27) * Vector2(SIZE)) and right.size() == 2,
+		"marker nella mano destra: hand_r è il marker, la sinistra resta")
+	var left := BodyMetrics.effectors(with_marker(hands, Vector2(0.31, 0.68)))
+	_check((left["hand_l"] as Vector2).is_equal_approx(Vector2(0.31, 0.68) * Vector2(SIZE)),
+		"marker nella mano sinistra: sostituisce hand_l")
+	var only := PlayerState.new(&"red")
+	only.screen_size = Vector2(SIZE)
+	only.apply({"id": "red", "marker": {"x": 0.5, "y": 0.5, "area": 0.004}}, 0.0, 1.0, 10.0)
+	var eff := BodyMetrics.effectors(only)
+	_check(eff.keys() == ["marker"], "giocatore fatto solo dal marker: effettore \"marker\"")
 
 
 func _test_tracking_quality() -> void:
@@ -203,6 +227,14 @@ func _test_colliders(bi: Node) -> void:
 	root.add_child(probe)
 	await _feed_for(bi, 0.2, [body(Vector2(0.7, 0.3))])
 	_check(hits.has(&"p1"), "collisione mano → area di gioco")
+
+	bc.play_part = "hand_r"
+	bi.ingest_packet({"v": 1, "caps": ["pose", "markers", "effectors"], "players": []})
+	await _feed_for(bi, 0.2, [body(Vector2(0.7, 0.3)), {"id": "red", "marker": {"x": 0.2, "y": 0.2, "area": 0.004}}])
+	_check(bc.get_part(&"p1", "hand_r") != null and bc.get_part(&"p1", "hand_l") == null,
+		"gioco a una mano: p1 tocca solo con la destra")
+	_check(bc.get_part(&"red", "marker") != null, "gioco a una mano: il giocatore fatto solo dal marker tocca comunque")
+	bc.play_part = ""
 
 	await create_timer(0.5).timeout  # nessun dato: il giocatore si perde
 	await physics_frame

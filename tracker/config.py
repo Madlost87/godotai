@@ -41,6 +41,16 @@ DEFAULTS: dict[str, Any] = {
             "min_visibility": 0.15,
             "margin": 0.05,  # punti oltre questo margine fuori dall'immagine scartati
         },
+        # Marker colorati in mano (fase 5): si attivano con --markers. Colori tarabili con
+        # `python -m tracker.tools.tune_colors` (vuoto = default di detectors/colors.py).
+        "colors": {
+            "enabled": False,
+            "colors": {},  # nome → [[[h, s, v] min, [h, s, v] max], ...] (HSV di OpenCV)
+            "min_area": 0.0003,  # frazione dell'immagine: più piccolo = rumore
+            "max_area": 0.05,  # più grande = un oggetto/parete, non un marker
+            "min_fill": 0.45,  # area / cerchio che la contiene: scarta strisce e bordi
+            "work_width": 320,  # larghezza dell'immagine ridotta su cui si cerca
+        },
     },
     "identity": {
         "mode": "markerless",  # "markerless" | "markers" | "mixed" (gli ultimi due: fase 5)
@@ -48,6 +58,9 @@ DEFAULTS: dict[str, Any] = {
         "max_players": 2,
         "max_distance": 0.15,
         "hold_time": 0.5,
+        # con i marker ("markers"/"mixed"): distanza massima polso–marker (schermo 0..1)
+        "marker_distance": 0.08,
+        "marker_players": True,  # un marker senza scheletro vicino è un giocatore da solo
     },
     # Dopo l'identità, per ogni sensore: niente punti che lampeggiano o saltano (§10.2).
     "stabilizer": {

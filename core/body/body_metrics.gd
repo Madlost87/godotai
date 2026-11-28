@@ -61,7 +61,8 @@ static func hand_center(p: PlayerState, side: String) -> Vector2:
 
 ## Punti che possono "toccare" gli oggetti di gioco, per nome → posizione in pixel.
 ## Se il sensore manda effettori espliciti (es. tocchi di un LiDAR) usa quelli
-## ("e0", "e1"...); altrimenti le mani ("hand_l", "hand_r"). I giochi che usano gli
+## ("e0", "e1"...); altrimenti le mani ("hand_l", "hand_r"), con il marker colorato al
+## posto della mano che lo tiene, o "marker" per un giocatore fatto solo dal marker. I giochi che usano gli
 ## effettori funzionano con qualsiasi sensore che abbia la capacità "effectors".
 static func effectors(p: PlayerState) -> Dictionary:
 	var out := {}
@@ -73,6 +74,16 @@ static func effectors(p: PlayerState) -> Dictionary:
 		for side in ["l", "r"]:
 			if has_hand(p, side):
 				out["hand_" + side] = hand_center(p, side)
+		# Marker colorato tenuto in mano: prende il posto della mano più vicina (è più
+		# preciso e stabile); senza mani (giocatore fatto solo dal marker) è "marker".
+		# Così ogni gioco che usa gli effettori funziona anche con i marker.
+		if p.has_point(&"marker"):
+			var m := p.point(&"marker")
+			var best := ""
+			for k: String in out:
+				if best == "" or (out[k] as Vector2).distance_to(m) < (out[best] as Vector2).distance_to(m):
+					best = k
+			out["marker" if best == "" else best] = m
 	return out
 
 

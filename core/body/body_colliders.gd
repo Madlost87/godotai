@@ -64,6 +64,14 @@ func active_filter() -> PackedStringArray:
 	return part_filter
 
 
+## Filtro per un giocatore: play_part riguarda solo chi ha le mani; un giocatore senza
+## mani (es. fatto solo da un marker colorato) tocca con tutti i suoi effettori.
+func filter_for(eff: Dictionary, filter: PackedStringArray) -> PackedStringArray:
+	if filter.size() == 1 and filter[0] == play_part and not eff.has("hand_l") and not eff.has("hand_r"):
+		return part_filter
+	return filter
+
+
 func _physics_process(delta: float) -> void:
 	var h := get_viewport_rect().size.y
 	var alive := {}
@@ -71,8 +79,9 @@ func _physics_process(delta: float) -> void:
 	for p in BodyInput.get_players():
 		if effectors:
 			var eff := BodyMetrics.effectors(p)
+			var pf := filter_for(eff, filter)
 			for part: String in eff:
-				if not filter.is_empty() and not filter.has(part):
+				if not pf.is_empty() and not pf.has(part):
 					continue
 				var key := _place_circle(p.id, part, eff[part], h * hand_radius_ratio, delta)
 				alive[key] = true

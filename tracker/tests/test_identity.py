@@ -99,11 +99,6 @@ def test_person_without_reference_gets_no_id():
     assert ids(r) == [None]
 
 
-def test_other_modes_not_yet_available():
-    with pytest.raises(NotImplementedError):
-        IdentityResolver({"mode": "mixed"}, CameraProjection())
-
-
 def test_tracker_greedy_prefers_closest():
     t = PersonTracker(ArrivalAssigner(2), max_distance=0.3)
     r = result_with(0.0, 0.3, 0.5)

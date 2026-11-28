@@ -2,6 +2,7 @@
 
 - PersonTracker aggancia ogni persona a quella del frame precedente più vicina.
 - Un Assigner decide l'id di chi compare per la prima volta ("zones", "arrival"...).
+- MarkerBinder lega i marker colorati agli scheletri (modalità "markers"/"mixed").
 - IdentityResolver mette insieme i pezzi secondo identity.mode.
 Le distanze e le zone sono calcolate nello spazio dello schermo (dopo la proiezione)."""
 from __future__ import annotations
@@ -13,7 +14,9 @@ from typing import Any
 
 from .projection import Projection
 from .registry import Registry
-from .structs import FrameResult, Person
+from .structs import FrameResult, Marker, Person
+
+MODES = ("markerless", "markers", "mixed")
 
 
 class Assigner(ABC):
@@ -119,17 +122,73 @@ class PersonTracker:
             del self.tracks[tid]
 
 
+class MarkerBinder:
+    """Marker colorati → scheletri (SPEC §5, associazione ai marker). Ogni marker va allo
+    scheletro con il polso (o l'indice) più vicino entro max_distance, accoppiamento
+    greedy. Il colore resta alla traccia dello scheletro finché è tracciata, anche se il
+    marker sparisce per un attimo; se lo stesso colore compare in mano a un altro, passa a lui."""
+
+    HAND_POINTS = ("wrist_r", "wrist_l", "index_r", "index_l")
+
+    def __init__(self, max_distance: float = 0.08) -> None:
+        self.max_distance = max_distance
+        self.color_of: dict[str, str] = {}  # id della traccia → colore
+
+    def bind(self, persons: list[Person], track_ids: list[str | None], markers: list[Marker],
+             project: Any) -> list[Marker]:
+        """Imposta person.marker e aggiorna i colori; restituisce i marker rimasti liberi."""
+        pairs = []
+        for mi, m in enumerate(markers):
+            mp = project(m.x, m.y)
+            for pi, person in enumerate(persons):
+                if track_ids[pi] is None:
+                    continue
+                for name in self.HAND_POINTS:
+                    pt = person.points.get(name)
+                    if pt is not None:
+                        pairs.append((math.dist(project(pt.x, pt.y), mp), mi, pi))
+        pairs.sort()
+        used_m: set[int] = set()
+        used_p: set[int] = set()
+        for dist, mi, pi in pairs:
+            if dist > self.max_distance:
+                break
+            if mi in used_m or pi in used_p:
+                continue
+            used_m.add(mi)
+            used_p.add(pi)
+            persons[pi].marker = markers[mi]
+            tid = track_ids[pi]
+            assert tid is not None
+            color = markers[mi].color
+            for other in [t for t, c in self.color_of.items() if c == color and t != tid]:
+                del self.color_of[other]
+            self.color_of[tid] = color
+        return [m for i, m in enumerate(markers) if i not in used_m]
+
+    def forget_except(self, alive: set[str]) -> None:
+        for tid in [t for t in self.color_of if t not in alive]:
+            del self.color_of[tid]
+
+
 class IdentityResolver:
+    """Modalità (identity.mode): "markerless" = id p1..pN; "mixed" = chi ha un marker
+    prende il suo colore, gli altri pN; "markers" = solo chi ha un marker è un giocatore.
+    Con i marker, un marker senza scheletro vicino diventa un giocatore da solo (solo il
+    punto "marker"), se marker_players è vero: serve anche senza rilevatore della pose."""
+
     def __init__(self, cfg: dict[str, Any], projection: Projection) -> None:
         self.mode = cfg.get("mode", "markerless")
-        if self.mode != "markerless":
-            raise NotImplementedError(f"identity.mode '{self.mode}' arriva con i marker colorati (fase 5)")
+        if self.mode not in MODES:
+            raise ValueError(f"identity.mode '{self.mode}' sconosciuta: usa una di {', '.join(MODES)}")
         self._assigner_cls = ASSIGNERS.get(cfg.get("assign", "zones"))
         self.tracker = PersonTracker(
             self._assigner_cls(int(cfg.get("max_players", 2))),
             float(cfg.get("max_distance", 0.15)),
             float(cfg.get("hold_time", 0.5)),
         )
+        self.binder = MarkerBinder(float(cfg.get("marker_distance", 0.08)))
+        self.marker_players = bool(cfg.get("marker_players", True))
         self.projection = projection
 
     @property
@@ -150,3 +209,18 @@ class IdentityResolver:
             r = p.reference()
             refs.append(self.projection.project(r.x, r.y) if r else None)
         self.tracker.update(result.persons, refs, result.frame.t)
+        if self.mode == "markerless":
+            return
+        track_ids = [p.id for p in result.persons]
+        free = self.binder.bind(result.persons, track_ids, result.markers, self.projection.project)
+        self.binder.forget_except(set(self.tracker.tracks))
+        for p, tid in zip(result.persons, track_ids):
+            color = self.binder.color_of.get(tid) if tid is not None else None
+            p.id = color if color is not None else (tid if self.mode == "mixed" else None)
+        if not self.marker_players:
+            return
+        visible_colors = {p.id for p in result.persons if p.id is not None}
+        for m in free:  # marker senza scheletro vicino: un giocatore fatto solo dal marker
+            if m.color not in visible_colors:
+                result.persons.append(Person(marker=m, id=m.color))
+                visible_colors.add(m.color)

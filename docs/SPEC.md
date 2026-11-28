@@ -294,8 +294,23 @@ se riappare vicino alla posizione prevista, riprende lo stesso id.
 **Associazione ai marker** (`markers`/`mixed`): per ogni marker si sceglie lo scheletro
 con il polso più vicino entro 0.08, accoppiamento greedy; ogni scheletro va a un solo
 marker. Una volta associato, lo scheletro tiene il colore finché è tracciato, anche se il
-marker sparisce per un attimo. Mani e faccia vanno allo scheletro con il polso / il naso
-più vicino.
+marker sparisce per un attimo; se lo stesso colore compare in mano a un altro, passa a
+lui. Un marker senza scheletro vicino diventa un giocatore fatto solo dal marker
+(`identity.marker_players`, default sì): così i marker funzionano anche senza la pose.
+Mani e faccia vanno allo scheletro con il polso / il naso più vicino.
+
+**Marker colorati (fase 5, `tracker/detectors/colors.py`, si attivano con `--markers`).**
+Per ogni colore (intervalli HSV, default rosso/blu/giallo, `detectors.colors.colors`) la
+macchia più grande con area tra `min_area` e `max_area` (frazione dell'immagine) e
+abbastanza piena (`min_fill`: area / cerchio che la contiene), su un'immagine ridotta a
+320 px (~2,7 ms a frame). Fornisce `markers` ed `effectors`. Taratura sul posto, con la
+luce e il proiettore veri: `tracker/.venv/bin/python -m tracker.tools.tune_colors`
+(clic sul marker → intervallo HSV, `s` salva in `tracker/config.json`). Prova in stanza
+senza marker (2026-11-28): nessun falso marker in 315 frame; in una prova precedente
+rosso e blu comparivano a tratti (pelle o vestiti in penombra): tarare sul posto.
+In Godot (`BodyMetrics.effectors`) il marker prende il posto della mano che lo tiene;
+per un giocatore fatto solo dal marker l'effettore è `marker`. Ogni gioco che usa gli
+effettori funziona quindi con i marker senza modifiche.
 
 ## 6. Lato Godot
 
@@ -537,7 +552,7 @@ quindi la posizione corrisponde a dove cadrebbe la sua **ombra**. È una scelta 
 | 2 🟡 | Tracker corpo: cattura, MediaPipe Pose, identità `markerless` (tracciamento + `zones`/`arrival`), invio UDP, finestra di debug | 2 persone reali nella demo con id stabili per 1 minuto, anche incrociandosi; ≥ 25 fps. **Codice e test fatti; manca la prova con persone vere** |
 | 3 🟡 | Calibrazione ArUco | Lo scheletro proiettato sta sopra la persona come un'ombra (errore < 2% dello schermo sul piano). **Codice e test fatti (anche: marker renderizzati da Godot riconosciuti da OpenCV); manca la prova con proiettore e camera reali** |
 | 4 🟡 | `BodyMetrics` + primi controller + minigioco "Bolle" (§6.4) | Un minigioco giocabile solo col corpo, senza marker. **Fatto e testato con simulatore e tracker sintetico; manca la prova con la webcam del portatile.** Pannello di debug (F3, §6.2) fatto |
-| 5 | Marker colorati (OpenCV + `tune_colors.py`), modalità `markers`/`mixed` | 3 marker stabili col proiettore acceso; il colore resta allo scheletro giusto |
+| 5 🟡 | Marker colorati (OpenCV + `tune_colors.py`), modalità `markers`/`mixed` | 3 marker stabili col proiettore acceso; il colore resta allo scheletro giusto. **Codice e test fatti (immagini sintetiche, pipeline completa); manca la prova con marker veri** |
 | 6 | Mani e faccia (MediaPipe Hands, Face) | Mano aperta/chiusa e inclinazione della testa nella demo |
 | 7 | Rifinitura: latenza, parametri, `play.sh` avvia tracker + gioco | N1–N3 rispettati |
 

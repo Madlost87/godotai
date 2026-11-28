@@ -42,6 +42,13 @@ Il gioco compare da solo nel menu (`launcher/`): non c'è nessun elenco da aggio
   `face`, `markers` (marker colorati), `effectors` (punti che toccano: mani o contatti).
 - **Preferisci `effectors` a giunture specifiche** quando basta "toccare": così il
   gioco funziona anche con un LiDAR o un altro sensore senza scheletro.
+- **Marker colorati**: un gioco che usa gli effettori li supporta già senza fare niente.
+  Con `./tracker.sh --markers` il marker tenuto in mano prende il posto di quella mano
+  (più preciso), e un marker senza persona vicina diventa un giocatore da solo con
+  l'effettore `marker`. Chi lo tiene ha come id il colore (`red`, `blue`, `yellow`)
+  invece di `p1`, `p2`: se il gioco usa i colori (es. squadre) metti `"optional":
+  ["markers"]` e leggi `PlayerState.id` / `point("marker")`; se invece li *richiede*
+  (`"requires": ["markers"]`), il menu avvisa quando il tracker gira senza marker.
 
 ## 3. Scrivi la logica
 
@@ -61,7 +68,7 @@ Pezzi pronti in `core/`:
 | Serve… | Usa |
 |---|---|
 | far toccare oggetti al corpo | `BodyColliders` nella scena + `collision_mask = BodyColliders.BODY_LAYER` sugli oggetti; `BodyColliders.owner_of(area)` dice chi ha toccato |
-| giocare con una mano sola | `BodyColliders.play_part = "hand_r"` (con un sensore senza destra/sinistra valgono tutti gli effettori) + `BodyDebugDraw.dim_side = "l"` |
+| giocare con una mano sola | `BodyColliders.play_part = "hand_r"` (con un sensore senza destra/sinistra, o per un giocatore fatto solo da un marker, valgono tutti gli effettori) + `BodyDebugDraw.dim_side = "l"` |
 | il braccio come bastone | `BodyColliders.forearms = true` (rettangoli sugli avambracci, con `velocity`) |
 | un gesto come pulsante | `GestureController` (braccio alzato, braccia aperte…) → azione dell'Input Map |
 | un "clic" tenendo ferma la mano | `DwellTarget` |
@@ -96,6 +103,7 @@ controlla lo stato del gioco. Note:
 ./play.sh res://games/<id>/<id>.tscn           # senza camera: il mouse simula una persona
 ./tracker.sh --synthetic 2                     # (altro terminale) persone finte
 ./tracker.sh --synthetic 1 --synthetic-kind contacts   # come un LiDAR: solo punti di contatto
+./play_body.sh --markers --debug               # con i marker colorati in mano (F3 in gioco: debug)
 ```
 
 ## 6. Chiudi

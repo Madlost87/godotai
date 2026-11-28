@@ -21,6 +21,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--control-port", type=int, help="porta del canale di controllo Godot → tracker")
     ap.add_argument("--model", choices=["lite", "full", "heavy"], help="modello della pose")
     ap.add_argument("--players", type=int, help="numero massimo di giocatori")
+    ap.add_argument("--markers", nargs="?", const="mixed", choices=["mixed", "markers"],
+                    help="marker colorati in mano: 'mixed' (default: chi ha un marker prende il colore, "
+                         "gli altri p1..pN) o 'markers' (solo chi ha un marker gioca)")
     ap.add_argument("--assign", choices=["zones", "arrival"], help="regola di assegnazione degli id")
     ap.add_argument("--synthetic", type=int, nargs="?", const=2, metavar="N",
                     help="niente camera: N persone finte (default 2), per provare Godot")
@@ -88,6 +91,9 @@ def main(argv: list[str] | None = None) -> int:
         cfg["detectors"].setdefault("pose", {})["num_poses"] = args.players
     if args.assign is not None:
         cfg["identity"]["assign"] = args.assign
+    if args.markers is not None:
+        cfg["detectors"].setdefault("colors", {})["enabled"] = True
+        cfg["identity"]["mode"] = args.markers
     if args.synthetic is not None:
         det = "synthetic" if args.synthetic_kind == "body" else "synthetic_contacts"
         cfg["source"] = {"type": "synthetic", "fps": 30}
