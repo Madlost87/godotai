@@ -363,11 +363,22 @@ func value(name: StringName) -> float             # "hand_r.open", "face.yaw", "
   replay li rimette in coda con gli stessi tempi.
 
 ### 6.2 Overlay di debug (F11)
-Già disponibile: `BodyDebugDraw` (Node2D) disegna marker, scheletri, mani, faccia con la
-direzione dello sguardo e id dei giocatori; si aggiunge come figlio a qualsiasi scena
-(lo usano `body_demo.tscn` e `calibration.tscn`). Da completare in fase 4: una `CanvasLayer`
-che lo contiene, si accende/spegne con l'azione `toggle_debug_overlay` e mostra fps del
-tracker, latenza e sorgente attiva.
+Autoload `DebugOverlay` (`core/app/debug_overlay.gd`, `CanvasLayer` sopra tutto): c'è in
+ogni scena (menu, giochi, strumenti) senza aggiungerlo. Si apre e si chiude con l'azione
+`toggle_debug_overlay` (**F3**). Mostra:
+- scheletri di tutti i giocatori (`BodyDebugDraw`) ed effettori (anelli con il nome: i
+  punti che toccano davvero gli oggetti);
+- sorgente (e REC se si registra), fps dichiarati dal sensore, pacchetti/s che arrivano,
+  avviso se non arrivano pacchetti, **irregolarità degli arrivi** (`PacketStats`: ritardo
+  in più tra scatto e arrivo, 90° percentile; arancione oltre 20 ms), fps di Godot,
+  dimensioni dello schermo, ritardo stimato (`input_latency`), parametri del filtro,
+  capacità e sessione;
+- per giocatore: punti, mani viste, effettori; negli ultimi 4 s quanto si vedono
+  persona, mani e gomiti, con il consiglio di `TrackingQuality`.
+Le statistiche si raccolgono anche a pannello chiuso. Il ritardo assoluto camera → schermo
+non si misura (orologi diversi tra tracker e Godot): resta la stima di §10.1.
+`BodyDebugDraw` si può anche aggiungere da solo a una scena (`body_demo.tscn`,
+`calibration.tscn`).
 
 ### 6.3 Controller (strato 7)
 Nodi da aggiungere alla scena di gioco, configurati da Inspector con `player_id` e
@@ -525,7 +536,7 @@ quindi la posizione corrisponde a dove cadrebbe la sua **ombra**. È una scelta 
 | 1 ✅ | Ponte Godot: `BodyInput`, `PlayerState`, filtro, simulatore, registrazione/replay, scena demo (`scenes/body_demo.tscn`) | Test headless passano; con il mouse i cerchi si muovono |
 | 2 🟡 | Tracker corpo: cattura, MediaPipe Pose, identità `markerless` (tracciamento + `zones`/`arrival`), invio UDP, finestra di debug | 2 persone reali nella demo con id stabili per 1 minuto, anche incrociandosi; ≥ 25 fps. **Codice e test fatti; manca la prova con persone vere** |
 | 3 🟡 | Calibrazione ArUco | Lo scheletro proiettato sta sopra la persona come un'ombra (errore < 2% dello schermo sul piano). **Codice e test fatti (anche: marker renderizzati da Godot riconosciuti da OpenCV); manca la prova con proiettore e camera reali** |
-| 4 🟡 | `BodyMetrics` + primi controller + minigioco "Bolle" (§6.4) | Un minigioco giocabile solo col corpo, senza marker. **Fatto e testato con simulatore e tracker sintetico; manca la prova con la webcam del portatile.** Ancora da fare: la `CanvasLayer` di debug con fps e latenza (§6.2) |
+| 4 🟡 | `BodyMetrics` + primi controller + minigioco "Bolle" (§6.4) | Un minigioco giocabile solo col corpo, senza marker. **Fatto e testato con simulatore e tracker sintetico; manca la prova con la webcam del portatile.** Pannello di debug (F3, §6.2) fatto |
 | 5 | Marker colorati (OpenCV + `tune_colors.py`), modalità `markers`/`mixed` | 3 marker stabili col proiettore acceso; il colore resta allo scheletro giusto |
 | 6 | Mani e faccia (MediaPipe Hands, Face) | Mano aperta/chiusa e inclinazione della testa nella demo |
 | 7 | Rifinitura: latenza, parametri, `play.sh` avvia tracker + gioco | N1–N3 rispettati |
