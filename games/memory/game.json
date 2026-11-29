@@ -1,0 +1,10 @@
+{
+  "id": "memory",
+  "title": "Memory",
+  "description": "Il memory delle carte, a turno. Livello 1: disegno e disegno; 2: parola e parola; 3: disegno e parola (ORSO con l'orso).",
+  "controls": "Una mano sola, a turno: tienila ferma su una carta per girarla. Coppia trovata: gioca ancora. F2: giocatori, livello, coppie. Esc: menu.",
+  "scene": "memory.tscn",
+  "players": {"min": 1, "max": 4},
+  "requires": ["effectors"],
+  "optional": ["pose"]
+}

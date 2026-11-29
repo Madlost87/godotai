@@ -510,6 +510,13 @@ senza toccare Python e si testa con le registrazioni.
   gli effettori. `part_filter` resta per un filtro fisso. Lo scheletro (`BodyDebugDraw`)
   con `dim_side = "l"` disegna grigio e tenue il braccio che non conta. Usano una mano
   sola: menu, Bolle, Tris, Taglia il filo.
+  **Cursore unico** (`single_effector`, Memory e Torna dalla mamma): se il sensore perde la
+  mano, il cursore resta dov'era per `cursor_hold_time` (0,7 s), un po' più tenue: i
+  `DwellTarget` sotto non si azzerano e non avanzano (`BodyColliders.is_held`). Se la mano
+  torna, anche con un altro id (dall'alto succede spesso), è la stessa area e l'attesa
+  riprende. Dopo, il cursore non tocca più ma resta disegnato tenue dove era la mano
+  (`show_ghost`). Motivo: in modalità tavolo una mano persa del tutto sparisce dal
+  tracker (la tenuta dello stabilizzatore vale solo per i punti di chi è ancora visto).
   Misure in proporzione all'altezza dello schermo.
 
 **Nota sui test headless**: con `-s` lo script di test viene compilato prima che esista
@@ -591,6 +598,27 @@ lampeggia e si riprova con lo stesso zaino (debug, nessuna punizione).
   uno zaino ciascuno, una mano per giocatrice (ognuna legata al suo riccetto, le altre
   ignorate); tasca ×2/×3 (cicli), ricette (funzioni), afferra-e-lascia con il pugno,
   cartoncini colorati veri come zaino, suoni.
+
+### 6.9 Gioco "Memory" (da tavolo, a turno)
+`games/memory/`. Il memory delle carte: chi ha il turno gira due carte tenendo la mano
+ferma sopra (`DwellTarget`, 2 s: con 1 s era troppo poco). Coppia → restano scoperte con il bordo del colore di chi
+l'ha trovata, un punto e **si gioca ancora**; carte diverse → restano scoperte 2 s, si
+rigirano e tocca al giocatore dopo. Fine: classifica e "Nuova partita" (mano o Invio).
+- **Livelli**: 1 disegno ↔ disegno, 2 parola ↔ parola, 3 disegno ↔ parola (ORSO con il
+  disegno dell'orso). 14 parole in stampatello maiuscolo, corte e senza accenti, ognuna
+  con un disegno fatto di forme (`memory_pictures.gd`, colori tenui).
+- **Pannello F2**: giocatori (1–4, "Giocatore 1, 2…" con un colore ciascuno), livello,
+  coppie sul tavolo (3–12, la griglia si dispone da sola con carte 3:4), nuova partita.
+  Le scelte si ricordano (`AppSettings`, sezione `memory`); cambiarle fa una partita nuova.
+- **Una mano alla volta** come "Torna dalla mamma" (`single_effector`; con lo scheletro
+  la destra): sul tavolo le mani sono tutte uguali, i turni li tiene il gioco.
+  `cursor_hold_time` 1,2 s: in una registrazione sul tavolo (3 min) la mano spariva di colpo
+  41 volte (affidabilità 0,97 subito prima, quasi mai al bordo); 0,3 s di Godot + 1,2 s di
+  tenuta ne coprono 38.
+  Tastiera: frecce scelgono la carta, `ui_accept` la gira.
+- Regole in `memory_rules.gd`, senza grafica (testate da sole).
+- Limite noto: proiettate sul tavolo, le parole si leggono dritte da un lato solo.
+  Idea: girarle verso chi ha il turno.
 
 ## 7. Calibrazione
 

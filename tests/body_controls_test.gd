@@ -285,6 +285,36 @@ func _test_colliders(bi: Node) -> void:
 	_check(bc.get_parts().size() == 1 and bc.get_part(&"p1", "e0") != null, "una mano sola: comanda quella arrivata prima")
 	await _feed_for(bi, 0.5, [two_hands[1]])
 	_check(bc.get_parts().size() == 1 and bc.get_part(&"p2", "e0") != null, "la prima esce: comanda l'altra")
+
+	# Mano persa per un attimo (sul tavolo succede): il cursore resta e tocca, poi solo disegnato.
+	var cursor: Area2D = bc.get_part(&"p2", "e0")
+	await create_timer(0.6).timeout  # niente dati: p2 si perde dopo 0,3 s, il cursore resta
+	await physics_frame
+	_check(bc.get_parts().size() == 1 and bc.get_parts()[0] == cursor and not bc.ghost_visible(),
+		"mano persa da poco: il cursore resta dov'era e tocca ancora")
+	await create_timer(0.7).timeout
+	await physics_frame
+	_check(bc.get_parts().is_empty() and bc.ghost_visible(), "persa da più di cursor_hold_time: non tocca, resta disegnato")
+
+	# Torna con un altro id durante la tenuta: stesso cursore, l'attesa sul bersaglio continua.
+	var dwell: Area2D = load("res://core/controllers/dwell_target.gd").new()
+	dwell.dwell_time = 0.6
+	dwell.decay = 4.0
+	dwell.set_box_size(Vector2(vp.y * 0.2, vp.y * 0.2))
+	dwell.position = Vector2(0.5, 0.5) * vp
+	var fired: Array[bool] = [false]
+	dwell.selected.connect(func() -> void: fired[0] = true)
+	root.add_child(dwell)
+	await _feed_for(bi, 0.15, [{"id": "p3", "effectors": {"e0": [0.5, 0.5, 1.0]}}])
+	var same: Area2D = bc.get_part(&"p3", "e0")
+	await create_timer(0.7).timeout  # mano persa: p3 scade dopo 0,3 s, poi il cursore è tenuto
+	await physics_frame
+	var kept: float = dwell.progress
+	_check(not fired[0] and kept > 0.2 and kept < 0.95, "mano persa: l'attesa resta a metà (%.2f), non scatta da sola" % kept)
+	await _feed_for(bi, 0.3, [{"id": "p4", "effectors": {"e0": [0.5, 0.5, 1.0]}}])
+	_check(bc.get_part(&"p4", "e0") == same and bc.get_parts().size() == 1, "torna con un altro id: è lo stesso cursore")
+	_check(fired[0], "l'attesa riprende da dove era: selezionato")
+	dwell.queue_free()
 	bc.single_effector = false
 
 	await create_timer(0.5).timeout  # nessun dato: il giocatore si perde

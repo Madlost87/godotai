@@ -119,6 +119,8 @@ func _physics_process(delta: float) -> void:
 	if not enabled:
 		progress = 0.0
 		_fired = false
+	elif not parts.is_empty() and parts.all(func(a: Area2D) -> bool: return BodyColliders.is_held(a)):
+		pass  # mano persa da un attimo (cursore tenuto): l'attesa resta ferma, né avanza né cala
 	elif not parts.is_empty():
 		progress = minf(progress + delta / dwell_time, 1.0)
 		if progress >= 1.0 and not _fired:

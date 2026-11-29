@@ -9,7 +9,8 @@ static var path: String = "user://settings.cfg"
 
 static func get_value(section: String, key: String, default: Variant = null) -> Variant:
 	var cfg := ConfigFile.new()
-	if cfg.load(path) != OK:
+	# ConfigFile con default null segnala un errore se la chiave manca: si controlla prima
+	if cfg.load(path) != OK or not cfg.has_section_key(section, key):
 		return default
 	return cfg.get_value(section, key, default)
 

@@ -31,7 +31,11 @@ mv "$dir/tests/game_test.gd" "$dir/tests/${id}_test.gd"
 
 title_sed=$(printf '%s' "$title" | sed 's/[\\|&]/\\&/g')
 # Porta di controllo diversa per ogni gioco, così i test non si scontrano.
-port=$((42441 + $(ls -d games/*/ | wc -l)))
+# (la prima libera da 42441: contarle non basta, i numeri si ripetevano)
+port=42441
+while grep -rqs "CONTROL_PORT := $port" games tests tools examples; do
+	port=$((port + 1))
+done
 find "$dir" -type f \( -name "*.gd" -o -name "*.tscn" -o -name "*.json" -o -name "*.md" \) -exec sed -i \
 	-e "s|res://games/_template/|res://games/$id/|g" \
 	-e "s|\"id\": \"_template\"|\"id\": \"$id\"|" \

@@ -46,6 +46,9 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
 	var settings_script: GDScript = load("res://core/app/app_settings.gd")
 	settings_script.set("path", SETTINGS)
+	settings_script.set_value("altro", "x", 1)  # file presente, ma senza la camera
+	_check(settings_script.get_value("camera", "name") == null and settings_script.get_value("camera", "name", "def") == "def",
+		"impostazione mancante: valore di riserva, senza errori")
 	_bi = root.get_node("BodyInput")
 	_bi.simulator_fallback = false
 	_bi.control_port = CONTROL_PORT

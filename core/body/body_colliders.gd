@@ -29,6 +29,14 @@ const BODY_LAYER := 2  # bit del layer 2 "body"
 ## tavolo con tante mani): comanda una mano finché si vede; se sparisce, la prima che c'è
 ## (la più vicina a dove era l'ultima). Le altre non creano aree e non tocca niente.
 @export var single_effector: bool = false
+## Con single_effector: se il sensore perde la mano (succede, per un attimo, soprattutto
+## dall'alto sul tavolo) il cursore resta dov'era e continua a toccare per questi secondi,
+## così un bersaglio a sosta non si azzera; se la mano torna (anche con un altro id) è lo
+## stesso cursore. Poi smette di toccare.
+@export var cursor_hold_time: float = 0.7
+## Con single_effector: quando il cursore non tocca più resta disegnato, tenue, dove era
+## l'ultima mano (per i bambini: "la mano era lì"), finché non torna una mano.
+@export var show_ghost: bool = true
 ## Avambracci (gomito → mano) come bastoni: per i giochi "braccio come bastone".
 @export var forearms: bool = false
 ## Raggio delle aree sugli effettori, in frazione dell'altezza dello schermo.
@@ -41,10 +49,21 @@ const BODY_LAYER := 2  # bit del layer 2 "body"
 var _parts: Dictionary = {}  # "id/part" -> Area2D
 var _active_key: String = ""  # con single_effector: "id/part" della mano che comanda
 var _active_pos := Vector2.ZERO
+var _cursor_key: String = ""  # con single_effector: chiave dell'area del cursore
+var _hold_left: float = 0.0
+var _ghost_pos := Vector2.ZERO
+var _ghost_owner: StringName = &""
+var _has_ghost: bool = false
 
 
 static func is_body_part(area: Area2D) -> bool:
 	return area != null and area.has_meta(&"player_id")
+
+
+## Vero se l'area è un cursore tenuto fermo perché il sensore ha perso la mano da poco
+## (single_effector + cursor_hold_time): tocca ancora, ma i bersagli a sosta non avanzano.
+static func is_held(area: Area2D) -> bool:
+	return area != null and bool(area.get_meta(&"held", false))
 
 
 static func owner_of(area: Area2D) -> StringName:
@@ -93,9 +112,23 @@ func _physics_process(delta: float) -> void:
 				candidates.append([p.id, part, eff[part]])
 	if single_effector:
 		candidates = _pick_single(candidates)
+		if candidates.is_empty():
+			_hold_left -= delta
+			if _parts.has(_cursor_key) and _hold_left > 0.0:
+				alive[_cursor_key] = true  # mano persa da poco: il cursore resta e tocca
+				(_parts[_cursor_key] as Area2D).set_meta(&"held", true)
+		else:
+			_hold_left = cursor_hold_time
+			_rekey_cursor(candidates[0][0], candidates[0][1])
 	for c: Array in candidates:
 		var key := _place_circle(c[0], c[1], c[2], h * hand_radius_ratio, delta)
 		alive[key] = true
+		if single_effector:
+			_cursor_key = key
+			(_parts[key] as Area2D).set_meta(&"held", false)
+			_ghost_pos = c[2]
+			_ghost_owner = c[0]
+			_has_ghost = true
 	for p in BodyInput.get_players():
 		if forearms:
 			for side in ["l", "r"]:
@@ -131,6 +164,26 @@ func _pick_single(candidates: Array) -> Array:
 	_active_key = "%s/%s" % [best[0], best[1]]
 	_active_pos = best[2]
 	return [best]
+
+
+## Con single_effector: la mano che comanda è cambiata (o è tornata con un altro id):
+## si sposta la stessa area sotto la chiave nuova, così i bersagli a sosta la riconoscono.
+func _rekey_cursor(player_id: StringName, part: String) -> void:
+	var key := "%s/%s" % [player_id, part]
+	if key == _cursor_key or not _parts.has(_cursor_key) or _parts.has(key):
+		return
+	var a: Area2D = _parts[_cursor_key]
+	_parts.erase(_cursor_key)
+	_parts[key] = a
+	a.set_meta(&"player_id", player_id)
+	a.set_meta(&"part", part)
+	a.remove_meta(&"placed")  # niente velocità finta dal salto
+	_cursor_key = key
+
+
+## Vero se il cursore è solo disegnato (mano persa da più di cursor_hold_time).
+func ghost_visible() -> bool:
+	return single_effector and show_ghost and _has_ghost and not _parts.has(_cursor_key)
 
 
 func _get_area(player_id: StringName, part: String, circle: bool) -> Area2D:
@@ -182,12 +235,19 @@ func _move(a: Area2D, pos: Vector2, angle: float, delta: float) -> void:
 func _draw() -> void:
 	if not show_parts:
 		return
+	if ghost_visible():
+		var gc := BodyDebugDraw.color_for(_ghost_owner)
+		var gr := get_viewport_rect().size.y * hand_radius_ratio
+		draw_circle(_ghost_pos, gr, Color(gc, 0.1))
+		draw_arc(_ghost_pos, gr, 0.0, TAU, 40, Color(gc, 0.45), 3.0, true)
 	for a: Area2D in _parts.values():
 		var c := BodyDebugDraw.color_for(owner_of(a))
+		if is_held(a):
+			c.a = 0.6  # mano persa da un attimo: cursore fermo, un po' più tenue
 		var cs: CollisionShape2D = a.get_child(0)
 		if cs.shape is CircleShape2D:
 			var r := (cs.shape as CircleShape2D).radius
-			draw_circle(a.position, r, Color(c, 0.25))
+			draw_circle(a.position, r, Color(c, 0.25 * c.a))
 			draw_arc(a.position, r, 0.0, TAU, 40, c, 4.0, true)
 		elif cs.shape is RectangleShape2D:
 			var s := (cs.shape as RectangleShape2D).size
