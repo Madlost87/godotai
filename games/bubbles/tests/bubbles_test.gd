@@ -7,6 +7,7 @@ enum Kind { NORMAL, GOLDEN, SPIKY }  # = Bubble.Kind
 var _fail: int = 0
 var _bi: Node
 var _hand := Vector2(0.6, 0.7)  # mano destra di p1 (normalizzata)
+const SETTINGS := "user://test_bubbles.cfg"
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -41,6 +42,8 @@ func _initialize() -> void:
 	await process_frame
 	var vp: Vector2 = root.get_visible_rect().size  # headless: 64×64, si lavora in proporzione
 	var r := vp.y * 0.08
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
+	load("res://core/app/app_settings.gd").set("path", SETTINGS)
 	_bi = root.get_node("BodyInput")
 	_bi.simulator_fallback = false
 	_bi.control_port = 42427
@@ -102,7 +105,7 @@ func _initialize() -> void:
 	var t0 := Time.get_ticks_msec()
 	while game.state == 1 and Time.get_ticks_msec() - t0 < 4000:
 		await _run(0.1)
-	_check(game.state == 2 and title.text.contains("Tempo scaduto"), "fine partita: risultati")
+	_check(game.state == 2 and title.text.contains("Tempo scaduto") and title.text.contains("livello 1"), "fine partita: risultati con il livello")
 	_check(game.get_bubbles().is_empty(), "bolle rimosse a fine partita")
 	_check(game.best == 1 and title.text.contains("1 punti") and title.text.contains("record"), "record della sessione")
 	await _run(0.5)
@@ -115,4 +118,72 @@ func _initialize() -> void:
 	await process_frame
 	_check(_bi.get_session().is_empty(), "uscendo dal gioco la sessione viene tolta")
 	rx.close()
+	await _test_levels()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
 	quit(1 if _fail > 0 else 0)
+
+
+## Livelli a tempo: ogni level_time si sale e tutto diventa più difficile; valori da F2.
+func _test_levels() -> void:
+	print("-- livelli")
+	var game: Node2D = load("res://games/bubbles/bubbles.tscn").instantiate()
+	game.auto_spawn = false
+	root.add_child(game)
+	await process_frame
+	_check(game.round_time == 60.0 and game.level_time == 12.0, "di serie: 60 s, livello su ogni 12 s")
+	_check(game.level_at(0.0) == 1 and game.level_at(11.9) == 1 and game.level_at(12.0) == 2 and game.level_at(59.0) == 5,
+		"livelli 1→5 in 60 s")
+	var s1: float = game.speed_ratio()
+	var i1: float = game.spawn_interval()
+	var k1: float = game.spiky_ratio()
+	var r1: float = game.radius_scale()
+	game.level = 3
+	_check(is_equal_approx(game.speed_ratio(), s1 * 1.4) and is_equal_approx(game.spawn_interval(), i1 / 1.4),
+		"livello 3: velocità +40%, bolle +40% (passi da 20%)")
+	_check(is_equal_approx(game.spiky_ratio(), k1 + 0.06) and is_equal_approx(game.radius_scale(), r1 - 0.1),
+		"livello 3: spinose +6 punti, bolle più piccole del 10%")
+	game.level = 40
+	_check(game.spiky_ratio() <= 0.4 and game.radius_scale() >= 0.5, "livelli altissimi: spinose e raggio nei limiti")
+
+	# Partita vera, accorciata: il livello sale col tempo e si vede.
+	game.round_time = 1.2
+	game.level_time = 0.4
+	game.start_round()
+	_check(game.level == 1, "partenza: livello 1")
+	await _run(0.5)
+	var title: Label = game.get_node("HUD/Title")
+	_check(game.level == 2 and title.text == "Livello 2", "dopo level_time: livello 2, con la scritta")
+	_check(game.get_node("HUD/Score").text.contains("Livello  2"), "livello anche in alto a sinistra")
+	await _run(0.5)
+	_check(game.level == 3, "e poi livello 3")
+	var b: Variant = game.spawn_bubble(Vector2(-100, -100))
+	var k: float = b.speed / root.get_visible_rect().size.y / game.speed_ratio()
+	_check(game.speed_ratio() > s1 and k >= 0.84 and k <= 1.16, "le bolle nuove usano la velocità del livello (più alta)")
+	b.queue_free()
+	_hand = Vector2(0.6, 0.75)
+	await _run(0.4)
+	_check(game.state == 2, "tempo finito")
+	game.start_round()
+	_check(game.level == 1, "nuova partita: si riparte dal livello 1")
+
+	# Impostazioni dal pannello F2, nei limiti, salvate.
+	var ids: Array = []
+	for it: Dictionary in root.get_node("ActionPanel").items:
+		ids.append(String(it["id"]))
+	var all_there := true
+	for it: Array in game.SETTINGS_ITEMS:
+		all_there = all_there and ids.has("bubbles_" + it[0])
+	_check(all_there, "tutte le impostazioni nel pannello F2")
+	game.set_setting("level_time", 15)
+	game.set_setting("speed_step", 35)
+	game.set_setting("spiky_step", 99)
+	_check(game.level_time == 15.0 and game.speed_step == 35 and game.spiky_step == 10, "cambiate (e tenute nei limiti)")
+	game.queue_free()
+	await process_frame
+	var again: Node2D = load("res://games/bubbles/bubbles.tscn").instantiate()
+	root.add_child(again)
+	await process_frame
+	_check(again.level_time == 15.0 and again.speed_step == 35 and again.spiky_step == 10 and again.round_time == 60.0,
+		"riaprendo il gioco le impostazioni restano")
+	again.queue_free()
+	await process_frame

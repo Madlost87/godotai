@@ -535,16 +535,26 @@ nome. La viewport headless è 64×64 e non si ridimensiona: i test lavorano in p
 - **`launcher/`** (scena principale): una scheda per gioco; si sceglie tenendo ferma la
   mano destra su una scheda (`DwellTarget`) o con frecce + Invio; segnala capacità mancanti.
 - **`DwellTarget`** (Area2D): "clic" tenendo un effettore fermo per `dwell_time` secondi.
+  Scatta una volta sola: per riattivarlo la mano deve uscire (l'attesa torna a zero) e
+  tornarci sopra; tenendo la mano ferma non si ripete.
 - **`new_game.sh <id> "Titolo"`**: copia `games/_template` (gioco minimo funzionante con
   test) e rinomina tutto. Procedura completa in `docs/GUIDA_NUOVO_GIOCO.md`.
 
 ### 6.5 Minigioco "Bolle" (fase 4)
-`scenes/bubbles.tscn`, script in `scripts/games/bubbles/`. **Un giocatore**: con la webcam
+`games/bubbles/`. **Un giocatore**: con la webcam
 del portatile bisogna stare vicini per vedere il busto, e in due non ci si sta. All'avvio
 il gioco chiede al tracker `{"max_players": 1}` (§5.1). Le bolle salgono dal basso
-ondeggiando e si scoppiano con la **mano destra** (la sinistra è ignorata). Normale +1, dorata +3, spinosa −3. La partita
-dura 60 s e accelera nel tempo. Si parte e si riparte alzando un braccio (azione
-`game_start`, anche con Invio). Punteggio e record della sessione.
+ondeggiando e si scoppiano con la **mano destra** (la sinistra è ignorata). Normale +1,
+dorata +3, spinosa −3. Si parte e si riparte alzando un braccio (azione `game_start`,
+anche con Invio). Punteggio e record della sessione.
+**Livelli a tempo**: la partita (di serie 60 s) parte dal livello 1 e sale di un livello
+ogni `level_time` (12 s), con la scritta "Livello N". A ogni livello in più, rispetto al
+livello 1: velocità di salita +`speed_step` % (20), bolle al secondo +`spawn_step` % (20),
+spinose +`spiky_step` punti percentuali (3, massimo 40 %), raggio −`shrink_step` % (5,
+minimo metà). Le bolle già in aria tengono la loro velocità. Ogni nuova partita riparte
+dal livello 1. Durata, intervallo e aumenti si cambiano da F2 (`SETTINGS_ITEMS`), valgono
+dalla prossima bolla/partita e restano salvati (sezione `bubbles`). Scelta dell'utente:
+livelli che salgono col tempo (ogni 10-15 s), non col punteggio.
 Avvio con la webcam: `./play_body.sh` (tracker in background + gioco).
 
 ### 6.6 Gioco "Tris"
@@ -579,7 +589,8 @@ caselle ruscelli e sassi, non i cespugli). "Vai!" esegue i simboli uno alla volt
 illuminando quello in uso; se il riccetto si ferma, il simbolo dove si è bloccato
 lampeggia e si riprova con lo stesso zaino (debug, nessuna punizione).
 - **Comandi solo con effettori e mano ferma** (`DwellTarget`): simbolo della cesta → prima
-  casella libera dello zaino (tenendo la mano se ne aggiunge un altro); simbolo nello
+  casella libera dello zaino (per aggiungerne un altro si toglie la mano e la si rimette:
+tenendola ferma i simboli si moltiplicavano); simbolo nello
   zaino → esce; pulsante VAI! (anche `game_start`, e con lo scheletro le due braccia
   alzate). Tutto ciò che si tocca sta nella metà bassa. Funziona con webcam, tavolo o
   pavimento proiettati. Tastiera: `ui_left/right`, `ui_down` (metti), `program_undo`

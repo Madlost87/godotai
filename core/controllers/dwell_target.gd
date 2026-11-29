@@ -2,6 +2,7 @@ class_name DwellTarget
 extends Area2D
 ## Bersaglio "a sosta": si attiva quando un effettore (mano, punto di contatto) ci resta
 ## sopra per dwell_time secondi. È il "clic" dei menu e dei giochi comandati col corpo.
+## Scatta una volta sola: per riattivarlo la mano deve uscire e tornarci sopra.
 ## Disegna un anello che si riempie. Rettangolare, centrato sulla posizione del nodo.
 
 signal selected
@@ -128,10 +129,13 @@ func _physics_process(delta: float) -> void:
 			var who: Area2D = parts[0]
 			selected.emit()
 			selected_by.emit(BodyColliders.owner_of(who), str(who.get_meta(&"part", "")))
+	elif _fired:
+		# Già scattato: per riattivarlo la mano deve uscire e tornare, e l'attesa riparte da
+		# zero (tenendo la mano ferma non scatta di nuovo).
+		progress = 0.0
+		_fired = false
 	else:
 		progress = maxf(progress - delta * decay / dwell_time, 0.0)
-		if progress <= 0.0:
-			_fired = false
 	if progress != old:
 		progress_changed.emit(progress)
 		queue_redraw()

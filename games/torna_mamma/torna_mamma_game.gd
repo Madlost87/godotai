@@ -307,15 +307,12 @@ func _rebuild_targets() -> void:
 	for i in symbols().size():
 		var t := _make_target(StringName("basket_%d" % i))
 		var sym := str(symbols()[i])
-		t.selected.connect(func() -> void:
-			add_symbol(sym)
-			t.reset())  # tenendo la mano lì se ne aggiunge un altro dopo dwell_time
+		# un simbolo per volta: per prenderne un altro la mano esce e torna (DwellTarget)
+		t.selected.connect(func() -> void: add_symbol(sym))
 		_basket.append(t)
 	for i in slot_count():
 		var t := _make_target(StringName("slot_%d" % i))
-		t.selected.connect(func() -> void:
-			remove_symbol(i)
-			t.reset())
+		t.selected.connect(func() -> void: remove_symbol(i))
 		_slots.append(t)
 	_layout()
 	_update_targets()

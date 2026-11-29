@@ -352,6 +352,13 @@ func _test_dwell_target(bi: Node) -> void:
 	t.enabled = true
 	await _feed_for(bi, 0.5, on_target)
 	_check(who.size() == 1 and who[0] == [&"p1", "e0"], "attivo e senza filtri: selected_by(p1, e0) una volta sola (%s)" % str(who))
+	var away := [{"id": "p1", "effectors": {"e0": [0.05, 0.05, 1.0]}}]
+	await _feed_for(bi, 0.05, away)
+	_check(t.progress == 0.0, "mano uscita dopo lo scatto: l'attesa riparte da zero")
+	await _feed_for(bi, 0.15, on_target)
+	_check(who.size() == 1, "tornata da poco: non scatta subito")
+	await _feed_for(bi, 0.3, on_target)
+	_check(who.size() == 2, "tolta e rimessa per tutta l'attesa: scatta di nuovo")
 	t.queue_free()
 	# Due bersagli che la stessa mano tocca entrambi: senza gruppo scattano tutti e due,
 	# con un gruppo esclusivo solo il più vicino al centro della mano.

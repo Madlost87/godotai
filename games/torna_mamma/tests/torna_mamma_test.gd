@@ -117,8 +117,11 @@ func _test_game() -> void:
 	# cesta → zaino con la mano ferma (primo livello: solo carote, 3 per arrivare)
 	await _touch(game.basket_rect(0).get_center(), 0.45)
 	_check(game.program.size() == 1 and game.program[0] == "right", "mano ferma sulla carota: va nello zaino")
-	await _touch(game.basket_rect(0).get_center(), 0.35)
-	_check(game.program.size() == 2, "tenendo la mano lì se ne aggiunge un'altra")
+	await _touch(game.basket_rect(0).get_center(), 0.7)
+	_check(game.program.size() == 1, "tenendo la mano ferma lì non se ne aggiungono altre")
+	await _away(0.1)
+	await _touch(game.basket_rect(0).get_center(), 0.45)
+	_check(game.program.size() == 2, "tolta la mano e rimessa: se ne aggiunge un'altra")
 	await _away(0.2)
 	# zaino → cesta
 	await _touch(game.slot_rect(1).get_center(), 0.45)

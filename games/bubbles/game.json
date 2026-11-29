@@ -1,7 +1,7 @@
 {
   "id": "bubbles",
   "title": "Bolle",
-  "description": "Le bolle salgono dal basso: scoppiale con la mano destra. Azzurra +1, arancione +3, spinosa −3. 60 secondi.",
+  "description": "Le bolle salgono dal basso: scoppiale con la mano destra. Azzurra +1, arancione +3, spinosa −3. 60 secondi: ogni 12 secondi si sale di livello e le bolle vanno più veloci. Durata e livelli si regolano con F2.",
   "controls": "Tocca le bolle con la mano destra. Alza un braccio (o premi Invio) per iniziare. Esc: menu.",
   "scene": "bubbles.tscn",
   "players": {"min": 1, "max": 1},
