@@ -1,0 +1,10 @@
+{
+  "id": "volo",
+  "title": "Vola!",
+  "description": "Apri le braccia come ali e vola dentro gli anelli che arrivano. Ogni 12 secondi si sale di livello. Durata e livelli si regolano con F2.",
+  "controls": "Braccia aperte: voli. Inclinale per andare a destra o a sinistra, alzale sopra le spalle per salire, abbassale verso i fianchi per scendere. Braccia chiuse: pausa. Anche con le frecce. Esc: menu.",
+  "scene": "volo.tscn",
+  "players": {"min": 1, "max": 1},
+  "requires": ["pose"],
+  "optional": []
+}

@@ -631,6 +631,24 @@ rigirano e tocca al giocatore dopo. Fine: classifica e "Nuova partita" (mano o I
 - Limite noto: proiettate sul tavolo, le parole si leggono dritte da un lato solo.
   Idea: girarle verso chi ha il turno.
 
+### 6.10 Gioco "Vola!" (braccia come ali)
+`games/volo/`. **Un giocatore** in piedi davanti alla camera (`requires: ["pose"]`). Un
+uccellino visto da dietro; dal punto di fuga arrivano anelli che crescono avvicinandosi:
+se quando arrivano l'uccellino è dentro l'anello (verde) vale un punto, se no è mancato.
+**Ali** (`wings.gd`, posizioni sullo schermo, non etichette sinistra/destra):
+- braccia aperte = polsi distanti almeno `open_span` (2,2) larghezze di spalle;
+- destra/sinistra = inclinazione della linea tra i polsi (zona morta 6°, pieno a 30°);
+- su/giù = altezza media dei polsi rispetto alle spalle, in larghezze di spalle (zona
+  morta 0,2, pieno a 0,8): sopra le spalle sale, verso i fianchi scende (scelta "A",
+  come un aereo);
+- senza polsi si usano i gomiti; braccia chiuse per 0,4 s = pausa (il tempo si ferma).
+Le ali disegnate seguono le braccia vere. Si parte (e si riparte) tenendo le braccia
+aperte 0,6 s, o con `game_start`; anche le frecce comandano il volo.
+**Livelli a tempo** come Bolle: partita di 60 s, livello su ogni 12 s; a ogni livello gli
+anelli arrivano +15 % più veloci e +15 % più spesso, e sono −5 % più piccoli (minimo metà).
+Il prossimo anello è sempre raggiungibile dal precedente. Durata, intervallo, aumenti e
+sensibilità delle ali da F2, salvati (sezione `volo`).
+
 ## 7. Calibrazione
 
 **Procedura** (da ripetere quando si spostano camera o proiettore):
